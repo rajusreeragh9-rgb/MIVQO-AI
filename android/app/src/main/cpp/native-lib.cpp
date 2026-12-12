@@ -101,9 +101,14 @@ Java_com_mivqo_ai_NativeLlama_generate(JNIEnv * env, jobject, jstring user_promp
     tokens.resize(static_cast<size_t>(token_count));
 
     llama_memory_clear(llama_get_memory(g_context), true);
+    if (token_count >= static_cast<int32_t>(llama_n_ctx(g_context)) - 8) {
+        return env->NewStringUTF("ചോദ്യം വളരെ നീളമുള്ളതാണ്. ചുരുക്കി വീണ്ടും അയക്കൂ.");
+    }
+
     llama_batch batch = llama_batch_get_one(tokens.data(), token_count);
     if (llama_decode(g_context, batch) != 0) {
-        return env->NewStringUTF("Could not process the prompt. Try a shorter message.");
+        LOGE("Prompt decode failed for %d tokens", token_count);
+        return env->NewStringUTF("ചോദ്യം പ്രോസസ് ചെയ്യാൻ കഴിഞ്ഞില്ല. കുറച്ച് ചുരുക്കി വീണ്ടും അയക്കൂ.");
     }
 
     llama_sampler_chain_params sampler_params = llama_sampler_chain_default_params();
@@ -129,6 +134,11 @@ Java_com_mivqo_ai_NativeLlama_generate(JNIEnv * env, jobject, jstring user_promp
     }
 
     llama_sampler_free(sampler);
+    if (answer.empty()) {
+        LOGE("Generation returned an empty answer");
+        return env->NewStringUTF("Offline AI മറുപടി സൃഷ്ടിച്ചില്ല. വീണ്ടും ചോദിക്കൂ.");
+    }
+    LOGE("Generation completed: %zu bytes", answer.size());
     return env->NewStringUTF(answer.c_str());
 }
 
