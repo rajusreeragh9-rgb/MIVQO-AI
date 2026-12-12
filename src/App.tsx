@@ -118,7 +118,7 @@ export default function App() {
       .map(m => ({ role: m.role, content: m.content }));
 
     let conversationId = activeId;
-    let conversationPromise: Promise<string> | null = null;
+    let conversationPromise: PromiseLike<string> | null = null;
     let userSavePromise: Promise<void> | null = null;
     const requestStarted = performance.now();
 
