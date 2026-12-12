@@ -47,8 +47,10 @@ export function learnFromMessage(text: string, mode: "typed" | "voice", previous
 const money = (n:number) => "₹" + n.toLocaleString("en-IN");
 export function personalReply(question: string, data: PersonalData): string {
   const q = question.toLowerCase();
+  const normalized = q.replace(/[?.,!،؛:]+/g, " ").replace(/\s+/g, " ").trim();
   const l = { ...emptyLearning(), ...(data.learning || {}) };
-  if (/(നിന്റെ|നിങ്ങളുടെ) പേര്|നിന്റെ പേരെന്താ|പേര് എന്താ|ninte peru|ningalude peru|what is your name|whats your name|who are you|your name/.test(q)) return "എന്റെ പേര് JARVIS എന്നാണ്. ഞാൻ നിന്റെ വ്യക്തിഗത AI അസിസ്റ്റന്റാണ്.";
+  const asksAssistantName = /(നിന്റെ|നിങ്ങളുടെ)\s*പേര്|നിന്റെ\s*പേരെന്താ|പേര്\s*എന്താ|n+i+n+t+e?\s+p+e+r+u\s+e+n+t+h+a|n+i+n+d+e?\s+p+e+r+u\s+e+n+t+h+a|n+i+n+t+t+e\s+p+e+r+u|ningalude\s+peru|what is your name|whats your name|who are you|your name/.test(normalized);
+  if (asksAssistantName) return "എന്റെ പേര് JARVIS എന്നാണ്. ഞാൻ നിന്റെ വ്യക്തിഗത AI അസിസ്റ്റന്റാണ്.";
   if (/എന്നെപ്പറ്റി|എന്നെ കുറിച്ച്|എന്തൊക്കെ അറിയാം|what do you know about me/.test(q)) {
     const p = data.profile;
     return "ഇതുവരെ ഞാൻ പഠിച്ചിട്ടുള്ളത്:\n" +
