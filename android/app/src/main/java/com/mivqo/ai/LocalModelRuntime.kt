@@ -35,7 +35,7 @@ class LlamaCppRuntime : LocalModelRuntime {
 
     override suspend fun generate(prompt: String): String = withContext(Dispatchers.IO) {
         check(loaded) { "Offline model is not loaded." }
-        withTimeout(90_000) { native.generate(prompt, 96) }
+        withTimeout(60_000) { native.generate(prompt, 48) }
     }
 
     override suspend fun unload() = withContext(Dispatchers.IO) {
