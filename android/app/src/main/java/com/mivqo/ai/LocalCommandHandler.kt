@@ -9,6 +9,30 @@ object LocalCommandHandler {
     fun handle(context: Context, raw: String): String? {
         val text = raw.trim()
         val lower = text.lowercase(Locale("ml", "IN"))
+        val multiTimeRegex = Regex("""(?:(രാവിലെ|ഉച്ചയ്ക്ക്|വൈകിട്ട്|വൈകുന്നേരം|രാത്രി)\\s*)?(\\d{1,2})(?::(\\d{2}))?\\s*മണിക്ക്""")
+        val multiMatches = multiTimeRegex.findAll(text).toList()
+        val reminderIntent = listOf("ഓർമ്മിപ്പി", "ഓര്‍മിപ്പി", "remind", "റിമൈൻഡർ").any { lower.contains(it) }
+        if (reminderIntent && multiMatches.size >= 2) {
+            val created = mutableListOf<String>()
+            multiMatches.forEachIndexed { index, match ->
+                var hour = match.groupValues[2].toIntOrNull() ?: return@forEachIndexed
+                val minute = match.groupValues[3].ifBlank { "0" }.toIntOrNull() ?: 0
+                if (hour !in 1..12 || minute !in 0..59) return@forEachIndexed
+                when (match.groupValues[1]) {
+                    "രാവിലെ" -> if (hour == 12) hour = 0
+                    "ഉച്ചയ്ക്ക്", "വൈകിട്ട്", "വൈകുന്നേരം", "രാത്രി" -> if (hour < 12) hour += 12
+                }
+                val end = if (index + 1 < multiMatches.size) multiMatches[index + 1].range.first else text.length
+                val label = text.substring(match.range.last + 1, end)
+                    .replace(Regex("""(ഓർമ്മിപ്പിക്കണം|ഓർമ്മിപ്പിക്കൂ|ഓര്‍മിപ്പിക്കണം|എന്നെ|എനിക്ക്|ദിവസവും|എല്ലാ ദിവസവും|ഡയറ്റ് പ്ലാൻ|പ്ലാൻ|diet plan|daily|remind me)""", RegexOption.IGNORE_CASE), "")
+                    .trim(' ', ',', ';', '.', ':', '-', '!')
+                    .ifBlank { "പ്ലാൻ ഓർമ്മപ്പെടുത്തൽ" }
+                PersonalStore.saveReminder(context, LocalReminder(UUID.randomUUID().toString(), label, hour, minute))
+                created.add("%02d:%02d %s".format(hour, minute, label))
+            }
+            if (created.isNotEmpty()) return "പ്ലാനിലെ " + created.size + " സമയങ്ങൾ ഫോണിൽ സേവ് ചെയ്തു. ദിവസേന ഓർമ്മപ്പെടുത്തൽ ലഭിക്കും: " + created.joinToString(" · ")
+        }
+
         val timeMatch = Regex("""(?:(രാവിലെ|ഉച്ചയ്ക്ക്|വൈകിട്ട്|വൈകുന്നേരം|രാത്രി)\s*)?(\d{1,2})(?::(\d{2}))?\s*മണിക്ക്""").find(text)
         val daily = listOf("ദിവസവും", "എല്ലാ ദിവസവും", "ദൈനംദിനം", "daily").any { lower.contains(it) }
         val reminderIntent = listOf("ഓർമ്മിപ്പി", "ഓര്‍മിപ്പി", "remind", "റിമൈൻഡർ").any { lower.contains(it) }
