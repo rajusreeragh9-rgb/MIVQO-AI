@@ -135,7 +135,7 @@ export default function App() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "apikey": supabase.supabaseKey,
+          "apikey": supabaseAnonKey,
           "Authorization": `Bearer ${accessToken}`,
         },
         body: JSON.stringify({ message: text || "I uploaded a file, but do not claim to read it.", history }),
