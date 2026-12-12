@@ -337,6 +337,24 @@ export default function App() {
     }
   }
 
+  function getMalayalamVoice(): SpeechSynthesisVoice | null {
+    const voices = window.speechSynthesis.getVoices();
+    return voices.find(voice => voice.lang.toLowerCase() === "ml-in")
+      ?? voices.find(voice => voice.lang.toLowerCase().startsWith("ml"))
+      ?? null;
+  }
+
+  function prepareMalayalamSpeech(content: string): SpeechSynthesisUtterance {
+    const utterance = new SpeechSynthesisUtterance(content);
+    utterance.lang = "ml-IN";
+    const malayalamVoice = getMalayalamVoice();
+    if (malayalamVoice) utterance.voice = malayalamVoice;
+    else setNotice("ഈ browser/device-ൽ Malayalam voice ലഭ്യമല്ല. ലഭ്യമായ ശബ്ദം ഉപയോഗിക്കുന്നു; Malayalam voice install ചെയ്താൽ ഉച്ചാരണം മെച്ചപ്പെടും.");
+    utterance.rate = 0.9;
+    utterance.pitch = 1;
+    return utterance;
+  }
+
   function speakVoiceReply(content: string) {
     if (!("speechSynthesis" in window)) {
       setNotice("ഈ device-ൽ ശബ്ദ മറുപടി പിന്തുണയ്ക്കുന്നില്ല.");
@@ -345,8 +363,7 @@ export default function App() {
       return;
     }
     window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(content);
-    utterance.lang = "ml-IN";
+    const utterance = prepareMalayalamSpeech(content);
     utterance.onstart = () => setSpeaking(true);
     utterance.onend = () => {
       setSpeaking(false);
@@ -385,7 +402,7 @@ export default function App() {
 
   function speak(content: string) {
     if (!("speechSynthesis" in window)) { setNotice("ഈ device speech output പിന്തുണയ്ക്കുന്നില്ല."); return; }
-    window.speechSynthesis.cancel(); const utterance = new SpeechSynthesisUtterance(content); utterance.lang = "ml-IN";
+    window.speechSynthesis.cancel(); const utterance = prepareMalayalamSpeech(content);
     utterance.onstart = () => setSpeaking(true); utterance.onend = () => setSpeaking(false); window.speechSynthesis.speak(utterance);
   }
   async function copy(text: string) { await navigator.clipboard.writeText(text); setNotice("Copied"); }
