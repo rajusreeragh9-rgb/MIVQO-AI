@@ -1,11 +1,1 @@
-{
-  "name": "MIVQO AI",
-  "short_name": "MIVQO AI",
-  "description": "Your private Malayalam-first AI assistant",
-  "start_url": "/MIVQO-AI/",
-  "scope": "/MIVQO-AI/",
-  "display": "standalone",
-  "background_color": "#0d1310",
-  "theme_color": "#101713",
-  "icons": [{ "src": "/MIVQO-AI/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
-}
+{"name":"MIVQO AI Personal Assistant","short_name":"MIVQO AI","description":"Malayalam-first private personal assistant","start_url":"./","scope":"./","display":"standalone","background_color":"#0b120e","theme_color":"#101713","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}
