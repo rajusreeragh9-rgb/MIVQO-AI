@@ -101,7 +101,7 @@ export function personalReply(question: string, data: PersonalData, history: { r
   if (/എന്റെ പേര് എന്താ|എന്റെ പേരെന്താ|ente peru entha|entte peru entha|ente peru etha|entte peru etha|entey peru etha|what is my name|whats my name|my name entha|my name etha/.test(q)) {
     return data.profile.name ? "നിന്റെ പേര് " + data.profile.name + " എന്നാണ്." : "നിന്റെ പേര് എനിക്ക് ഇതുവരെ അറിയില്ല. “എന്റെ പേര് Ragh” എന്ന് പറഞ്ഞാൽ ഞാൻ സൂക്ഷിക്കാം.";
   }
-  if (/^(hi|hello|hey|ഹായ്|ഹലോ|നമസ്കാരം)\b?/.test(q)) return "ഹായ്! പറയൂ, എന്താണ് സഹായം വേണ്ടത്?";
+  if (/^(hi|hello|hey|ഹായ്|ഹലോ|നമസ്കാരം)(?:\s|$)/.test(q)) return "ഹായ്! പറയൂ, എന്താണ് സഹായം വേണ്ടത്?";
   const arithmetic = calculate(question);
   if (arithmetic !== null) return "കണക്ക്: " + arithmetic.toLocaleString("en-IN", { maximumFractionDigits: 8 });
   if (/എന്താണ് എനിക്ക് ഇഷ്ടം|എനിക്ക് എന്താണ് ഇഷ്ടം|what do i like|my interests|എന്റെ ഇഷ്ടങ്ങൾ/.test(q)) {
