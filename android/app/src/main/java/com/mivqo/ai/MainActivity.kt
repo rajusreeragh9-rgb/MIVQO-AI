@@ -121,7 +121,7 @@ class MainActivity : ComponentActivity() {
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.weight(1f)) {
                                 Text("MIVQO AI", style = MaterialTheme.typography.titleLarge, color = Color(0xFFB9F4C8))
-                                Text(if (modelReady) "LOCAL AI READY" else if (modelStatus.state == ModelDownloadManager.Status.State.COMPLETE) "MODEL DOWNLOADED • LOAD TO START" else if (online) "ONLINE • Cloud AI setup pending" else "OFFLINE • Download local model", style = MaterialTheme.typography.labelSmall, color = if (modelReady) Color(0xFF8BD6A2) else Color(0xFFFFC078))
+                                Text(if (modelReady) (if (online) "LOCAL AI READY • INTERNET AVAILABLE" else "OFFLINE AI READY • NO INTERNET") else if (modelStatus.state == ModelDownloadManager.Status.State.COMPLETE) "MODEL DOWNLOADED • LOADING / RETRY AVAILABLE" else if (online) "INTERNET CONNECTED • ONLINE AI NOT CONFIGURED" else "OFFLINE • DOWNLOAD LOCAL MODEL", style = MaterialTheme.typography.labelSmall, color = if (modelReady) Color(0xFF8BD6A2) else Color(0xFFFFC078))
                             }
                             Button(onClick = { startActivity(Intent(this@MainActivity, PersonalManagerActivity::class.java)) }) {
                                 Text("Personal Manager")
@@ -130,7 +130,7 @@ class MainActivity : ComponentActivity() {
                         Spacer(Modifier.height(12.dp))
                         Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF18251D))) {
                             Text(
-                                if (online) "Internet ലഭ്യമാണ്. Cloud AI ബന്ധിപ്പിക്കുന്ന ഘട്ടം ബാക്കിയുണ്ട്." else "ഇന്റർനെറ്റ് ഇല്ല. Offline AI Model ഇൻസ്റ്റാൾ ചെയ്തിട്ടില്ലാത്തതിനാൽ ഇപ്പോൾ മറുപടി സൃഷ്ടിക്കാനാവില്ല.",
+                                if (modelReady && !online) "ഇന്റർനെറ്റ് ഇല്ലെങ്കിലും Offline AI ഉപയോഗിച്ച് മറുപടി ലഭിക്കും." else if (modelReady && online) "ഇന്റർനെറ്റ് ലഭ്യമാണ്. ഇപ്പോൾ Local AI ഉപയോഗിച്ച് മറുപടി നൽകുന്നു; Cloud AI connection ഇനിയും ചേർത്തിട്ടില്ല." else if (online) "ഇന്റർനെറ്റ് ലഭ്യമാണ്. Offline Model ലോഡ് ചെയ്താൽ നെറ്റ് ഇല്ലാതെയും ചാറ്റ് തുടരാം. Cloud AI connection ഇനിയും ചേർത്തിട്ടില്ല." else "ഇന്റർനെറ്റ് ഇല്ല. Offline Model ഡൗൺലോഡ് ചെയ്ത് ലോഡ് ചെയ്താൽ മാത്രമേ AI മറുപടി ലഭിക്കൂ.",
                                 modifier = Modifier.padding(12.dp),
                                 color = Color(0xFFD4E5D8),
                                 style = MaterialTheme.typography.bodySmall
@@ -143,8 +143,8 @@ class MainActivity : ComponentActivity() {
                                 Spacer(Modifier.height(4.dp))
                                 Text(
                                     when (modelStatus.state) {
-                                        ModelDownloadManager.Status.State.NOT_DOWNLOADED -> "Qwen 1.5B • ഏകദേശം 1.12 GB • Wi-Fi വഴി ഡൗൺലോഡ് ചെയ്യാം."
-                                        ModelDownloadManager.Status.State.QUEUED -> "ഡൗൺലോഡ് ക്യൂവിലാണ്. Wi-Fi കണക്ഷൻ ലഭിക്കുമ്പോൾ തുടങ്ങും."
+                                        ModelDownloadManager.Status.State.NOT_DOWNLOADED -> "Qwen 1.5B • ഏകദേശം 1.12 GB • Wi-Fi അല്ലെങ്കിൽ Mobile Data വഴി ഡൗൺലോഡ് ചെയ്യാം."
+                                        ModelDownloadManager.Status.State.QUEUED -> "ഡൗൺലോഡ് ക്യൂവിലാണ്. ഇന്റർനെറ്റ് കണക്ഷൻ ലഭിക്കുമ്പോൾ തുടങ്ങും."
                                         ModelDownloadManager.Status.State.DOWNLOADING -> "ഡൗൺലോഡ് നടക്കുന്നു: ${modelStatus.progressPercent}%"
                                         ModelDownloadManager.Status.State.PAUSED -> "ഡൗൺലോഡ് താൽക്കാലികമായി നിർത്തിയിരിക്കുന്നു."
                                         ModelDownloadManager.Status.State.COMPLETE -> "Model ഫയൽ ഡൗൺലോഡ് പൂർത്തിയായി. Load Offline AI അമർത്തി പ്രവർത്തിപ്പിക്കുക."
@@ -173,7 +173,7 @@ class MainActivity : ComponentActivity() {
                                         ModelDownloadManager.Status.State.COMPLETE
                                     )
                                 ) {
-                                    Text(if (modelStatus.state == ModelDownloadManager.Status.State.COMPLETE) "Model Downloaded" else "Download Model (Wi-Fi only)")
+                                    Text(if (modelStatus.state == ModelDownloadManager.Status.State.COMPLETE) "Model Downloaded" else "Download Model (Wi-Fi / Mobile Data)")
                                 }
                                 if (modelStatus.state == ModelDownloadManager.Status.State.COMPLETE && !modelReady) {
                                     Spacer(Modifier.height(6.dp))
