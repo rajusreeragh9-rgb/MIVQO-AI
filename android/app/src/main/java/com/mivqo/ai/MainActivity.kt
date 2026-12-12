@@ -150,10 +150,21 @@ class MainActivity : ComponentActivity() {
                                 if (modelStatus.state == ModelDownloadManager.Status.State.COMPLETE && !modelReady) {
                                     Spacer(Modifier.height(6.dp))
                                     Text(
-                                        if (modelLoading) "Offline AI ലോഡ് ചെയ്യുന്നു…" else "Model ഫയൽ ലഭ്യമാണ്; ലോഡ് ചെയ്യാൻ ശ്രമിക്കുന്നു. പരാജയപ്പെട്ടാൽ വീണ്ടും തുറന്ന് ശ്രമിക്കാം.",
+                                        if (modelLoading) "Offline AI ലോഡ് ചെയ്യുന്നു…" else "Offline AI ലോഡ് ആയില്ലെങ്കിൽ വീണ്ടും ശ്രമിക്കാം.",
                                         color = Color(0xFFFFC078),
                                         style = MaterialTheme.typography.labelSmall
                                     )
+                                    OutlinedButton(
+                                        enabled = !modelLoading,
+                                        onClick = {
+                                            modelLoading = true
+                                            lifecycleScope.launch {
+                                                val loaded = runCatching { localModel.load(modelManager.modelFile().absolutePath) }.getOrDefault(false)
+                                                modelReady = loaded
+                                                modelLoading = false
+                                            }
+                                        }
+                                    ) { Text(if (modelLoading) "Loading…" else "Retry Load Offline AI") }
                                 }
                                 if (modelReady) {
                                     Text("Offline AI is loaded in memory.", color = Color(0xFF9BE7B0), style = MaterialTheme.typography.labelSmall)
