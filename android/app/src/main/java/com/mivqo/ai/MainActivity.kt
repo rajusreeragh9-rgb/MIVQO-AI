@@ -87,7 +87,6 @@ class MainActivity : ComponentActivity() {
             }
             var modelReady by remember { mutableStateOf(false) }
             var modelLoading by remember { mutableStateOf(false) }
-            val modelManager = remember { ModelDownloadManager(this@MainActivity) }
             var modelStatus by remember { mutableStateOf(modelManager.currentStatus()) }
             LaunchedEffect(Unit) {
                 while (true) {
