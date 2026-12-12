@@ -9,7 +9,7 @@ object LocalCommandHandler {
     fun handle(context: Context, raw: String): String? {
         val text = raw.trim()
         val lower = text.lowercase(Locale("ml", "IN"))
-        val multiTimeRegex = Regex("""(?:(രാവിലെ|ഉച്ചയ്ക്ക്|വൈകിട്ട്|വൈകുന്നേരം|രാത്രി)\\s*)?(\\d{1,2})(?::(\\d{2}))?\\s*മണിക്ക്""")
+        val multiTimeRegex = Regex("""(?:(രാവിലെ|ഉച്ചയ്ക്ക്|വൈകിട്ട്|വൈകുന്നേരം|രാത്രി)\s*)?(\d{1,2})(?::(\d{2}))?\s*മണിക്ക്""")
         val multiMatches = multiTimeRegex.findAll(text).toList()
         val reminderIntent = listOf("ഓർമ്മിപ്പി", "ഓര്‍മിപ്പി", "remind", "റിമൈൻഡർ").any { lower.contains(it) }
         if (reminderIntent && multiMatches.size >= 2) {
