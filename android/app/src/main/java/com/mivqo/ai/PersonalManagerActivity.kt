@@ -82,6 +82,7 @@ class PersonalManagerActivity:ComponentActivity() {
  }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PersonalManagerScreen(c:Context) {
  var tab by remember { mutableIntStateOf(0) }
