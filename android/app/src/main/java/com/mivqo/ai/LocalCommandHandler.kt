@@ -68,6 +68,34 @@ object LocalCommandHandler {
             return "$taskText — $category ആയി ഫോണിൽ സേവ് ചെയ്തു."
         }
 
+        val savingsQuestion = listOf("സേവിങ്സ്", "സേവിംഗ്സ്", "ബാക്കി പണം", "എത്ര രൂപ ബാക്കി").any { lower.contains(it) }
+        if (savingsQuestion) {
+            val entries = PersonalStore.money(context)
+            val income = entries.filter { it.direction == "വരുമാനം" }.sumOf { it.amount }
+            val expenses = entries.filter { it.direction == "ചെലവ്" }.sumOf { it.amount }
+            val receivableTotal = entries.filter { it.direction == "എനിക്ക് കിട്ടാനുള്ളത്" }.sumOf { it.amount }
+            val payableTotal = entries.filter { it.direction == "ഞാൻ കൊടുക്കാനുള്ളത്" }.sumOf { it.amount }
+            return "നീ രേഖപ്പെടുത്തിയ കണക്കുപ്രകാരം: വരുമാനം ₹$income, ചെലവ് ₹$expenses, ബാക്കി ₹${income-expenses}. നിനക്ക് കിട്ടാനുള്ള കടം ₹$receivableTotal; കൊടുക്കാനുള്ളത് ₹$payableTotal. എല്ലാ വരുമാനവും ചെലവും ചേർത്താൽ മാത്രമേ കണക്ക് കൃത്യമാകൂ."
+        }
+
+        val incomeMatch = Regex("""^(?:എനിക്ക്|എന്റെ വരുമാനം)\s*([\d,]+)\s*രൂപ\s*(?:വരുമാനം|കിട്ടി|ലഭിച്ചു)?$""").find(text)
+            ?: Regex("""^([\d,]+)\s*രൂപ\s*(?:വരുമാനം|കിട്ടി|ലഭിച്ചു)$""").find(text)
+        if (incomeMatch != null) {
+            val amount = incomeMatch.groupValues[1].replace(",", "").toDoubleOrNull() ?: return null
+            if (amount > 0) {
+                PersonalStore.saveMoney(context, MoneyEntry(UUID.randomUUID().toString(), "വരുമാനം", amount, "വരുമാനം", ""))
+                return "₹$amount വരുമാനമായി സേവ് ചെയ്തു. സേവിങ്സ് കണക്ക് അപ്‌ഡേറ്റ് ചെയ്തു."
+            }
+        }
+
+        val expenseMatch = Regex("""^(?:ഞാൻ\s*)?([\d,]+)\s*രൂപ\s*(?:ചെലവാക്കി|ചെലവായി|ചെലവിട്ടു)$""").find(text)
+        if (expenseMatch != null) {
+            val amount = expenseMatch.groupValues[1].replace(",", "").toDoubleOrNull() ?: return null
+            if (amount > 0) {
+                PersonalStore.saveMoney(context, MoneyEntry(UUID.randomUUID().toString(), "ചെലവ്", amount, "ചെലവ്", ""))
+                return "₹$amount ചെലവായി സേവ് ചെയ്തു. സേവിങ്സ് കണക്ക് അപ്‌ഡേറ്റ് ചെയ്തു."
+            }
+        }
         val receivable = Regex("""^(.+?)\s+എനിക്ക്\s+([\d,]+)\s*രൂപ\s+തരാനുണ്ട്$""").find(text)
         if (receivable != null) {
             val person = receivable.groupValues[1].trim()
