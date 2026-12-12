@@ -24,6 +24,8 @@ export default function App() {
   const [dark, setDark] = useState(true);
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(false);
+  const [voiceMode, setVoiceMode] = useState(false);
+  const voiceModeRef = useRef(false);
   const [search, setSearch] = useState("");
   const [showMemories, setShowMemories] = useState(false);
   const [memories, setMemories] = useState<{id:string;content:string;category:string}[]>([]);
@@ -93,9 +95,9 @@ export default function App() {
     await supabase.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversationId);
     void loadChats();
   }
-  async function send(e?: FormEvent) {
+  async function send(e?: FormEvent, voiceText?: string) {
     e?.preventDefault();
-    const text = draft.trim();
+    const text = (voiceText ?? draft).trim();
     if ((!text && !attachment) || busy) return;
     if (!session || !supabase) {
       setNotice("AI കണക്ഷൻ തയ്യാറായിട്ടില്ല. പേജ് refresh ചെയ്ത് വീണ്ടും ശ്രമിക്കുക.");
@@ -217,6 +219,7 @@ export default function App() {
       if (userSavePromise) await userSavePromise;
       if (conversationId) await saveMessage(conversationId, "assistant", answer.trim());
       setNotice("Online AI connected · streaming response · free-tier quota only");
+      if (voiceModeRef.current) speakVoiceReply(answer.trim());
     } catch (err) {
       if (!conversationId && conversationPromise) {
         try { conversationId = await conversationPromise; } catch { /* chat creation error is reported below */ }
@@ -234,6 +237,7 @@ export default function App() {
       if (userSavePromise) await userSavePromise;
       if (conversationId) void saveMessage(conversationId, "assistant", friendly);
       setNotice("Online AI request failed");
+      if (voiceModeRef.current) speakVoiceReply(friendly);
     } finally {
       setBusy(false);
     }
@@ -267,6 +271,87 @@ export default function App() {
     rec.onerror = () => { setListening(false); setNotice("Voice input ലഭിച്ചില്ല. Microphone permission പരിശോധിക്കുക."); };
     rec.onend = () => setListening(false); recognitionRef.current = rec; setListening(true); rec.start();
   }
+  function startVoiceConversationListening() {
+    if (!voiceModeRef.current || busy) return;
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Recognition) {
+      setNotice("ഈ browser-ൽ Voice Conversation പിന്തുണയില്ല. Chrome ഉപയോഗിക്കുക.");
+      voiceModeRef.current = false;
+      setVoiceMode(false);
+      return;
+    }
+    const rec = new Recognition();
+    rec.lang = "ml-IN";
+    rec.continuous = false;
+    rec.interimResults = true;
+    rec.onresult = (event) => {
+      let transcript = "";
+      for (let i = 0; i < event.results.length; i++) {
+        if (event.results[i].isFinal) transcript += event.results[i][0].transcript;
+      }
+      if (transcript.trim()) {
+        setListening(false);
+        rec.stop();
+        void send(undefined, transcript.trim());
+      }
+    };
+    rec.onerror = () => {
+      setListening(false);
+      if (voiceModeRef.current) {
+        setNotice("മൈക്രോഫോൺ ലഭിച്ചില്ല. Permission പരിശോധിച്ച് Voice Mode വീണ്ടും ഓൺ ചെയ്യുക.");
+        voiceModeRef.current = false;
+        setVoiceMode(false);
+      }
+    };
+    rec.onend = () => setListening(false);
+    recognitionRef.current = rec;
+    setListening(true);
+    try { rec.start(); } catch {
+      setListening(false);
+      voiceModeRef.current = false;
+      setVoiceMode(false);
+      setNotice("Voice input ആരംഭിക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.");
+    }
+  }
+
+  function speakVoiceReply(content: string) {
+    if (!("speechSynthesis" in window)) {
+      setNotice("ഈ device-ൽ ശബ്ദ മറുപടി പിന്തുണയ്ക്കുന്നില്ല.");
+      voiceModeRef.current = false;
+      setVoiceMode(false);
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(content);
+    utterance.lang = "ml-IN";
+    utterance.onstart = () => setSpeaking(true);
+    utterance.onend = () => {
+      setSpeaking(false);
+      if (voiceModeRef.current) startVoiceConversationListening();
+    };
+    utterance.onerror = () => {
+      setSpeaking(false);
+      if (voiceModeRef.current) startVoiceConversationListening();
+    };
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function toggleVoiceMode() {
+    const next = !voiceModeRef.current;
+    voiceModeRef.current = next;
+    setVoiceMode(next);
+    if (next) {
+      setNotice("Voice Conversation ഓൺ · സംസാരിക്കൂ");
+      startVoiceConversationListening();
+    } else {
+      recognitionRef.current?.stop();
+      window.speechSynthesis?.cancel();
+      setListening(false);
+      setSpeaking(false);
+      setNotice("Voice Conversation ഓഫ് ചെയ്തു");
+    }
+  }
+
   function speak(content: string) {
     if (!("speechSynthesis" in window)) { setNotice("ഈ device speech output പിന്തുണയ്ക്കുന്നില്ല."); return; }
     window.speechSynthesis.cancel(); const utterance = new SpeechSynthesisUtterance(content); utterance.lang = "ml-IN";
@@ -298,7 +383,7 @@ export default function App() {
         <div className="messages">{messages.filter(m => m.id !== "welcome" || messages.length === 1).map(m => <article key={m.id} className={"message " + m.role}><div className="message-avatar">{m.role === "assistant" ? <Sparkles size={16}/> : "R"}</div><div className="message-body"><div className="message-name">{m.role === "assistant" ? "MIVQO AI" : "You"}</div><div className="message-text">{m.content}</div><div className="message-tools"><button onClick={() => void copy(m.content)}><Copy size={14}/> Copy</button>{m.role === "assistant" && <button onClick={() => speak(m.content)}><Volume2 size={14}/> Listen</button>}</div></div></article>)}
           {busy && <div className="typing"><span/><span/><span/> MIVQO AI is thinking…</div>}<div ref={bottomRef}/></div>
       </section>
-      <div className="composer-wrap"><form className="composer" onSubmit={send}><input ref={fileRef} type="file" accept="image/*,.pdf,.txt,.doc,.docx" hidden onChange={e => setAttachment(e.target.files?.[0] ?? null)}/>{attachment && <div className="attachment-chip">{attachment.name}<button type="button" onClick={() => setAttachment(null)}><X size={13}/></button></div>}<div className="composer-row"><button type="button" className="icon-btn attach" onClick={() => fileRef.current?.click()} title="Attach"><ImagePlus/></button><textarea value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }} placeholder="മലയാളത്തിലോ Manglish-ലോ ചോദിക്കൂ…" rows={1}/><button type="button" className={listening ? "icon-btn active-mic" : "icon-btn"} onClick={() => listening ? recognitionRef.current?.stop() : startVoice()} title="Voice input"><Mic/></button><button type="submit" className="send-btn" disabled={busy || (!draft.trim() && !attachment)}><ArrowUp size={19}/></button></div></form><div className="composer-note">MIVQO AI തെറ്റുകൾ വരുത്താം. പ്രധാനപ്പെട്ട കാര്യങ്ങൾ പരിശോധിക്കുക. · Free services only</div></div>
+      <div className="composer-wrap">{voiceMode && <div className="composer-note" style={{ paddingBottom: 8, color: "#36b879" }}>{speaking ? "MIVQO AI സംസാരിക്കുന്നു…" : listening ? "കേൾക്കുന്നു… ഇപ്പോൾ സംസാരിക്കൂ" : busy ? "മറുപടി തയ്യാറാക്കുന്നു…" : "Voice Conversation സജീവമാണ്"}</div>}<form className="composer" onSubmit={send}><input ref={fileRef} type="file" accept="image/*,.pdf,.txt,.doc,.docx" hidden onChange={e => setAttachment(e.target.files?.[0] ?? null)}/>{attachment && <div className="attachment-chip">{attachment.name}<button type="button" onClick={() => setAttachment(null)}><X size={13}/></button></div>}<div className="composer-row"><button type="button" className="icon-btn attach" onClick={() => fileRef.current?.click()} title="Attach"><ImagePlus/></button><textarea value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }} placeholder="മലയാളത്തിലോ Manglish-ലോ ചോദിക്കൂ…" rows={1}/><button type="button" className={voiceMode ? "icon-btn active-mic" : "icon-btn"} onClick={toggleVoiceMode} title="Voice Conversation"><AudioLines/></button><button type="button" className={listening ? "icon-btn active-mic" : "icon-btn"} onClick={() => listening ? recognitionRef.current?.stop() : startVoice()} title="Voice input"><Mic/></button><button type="submit" className="send-btn" disabled={busy || (!draft.trim() && !attachment)}><ArrowUp size={19}/></button></div></form><div className="composer-note">MIVQO AI തെറ്റുകൾ വരുത്താം. പ്രധാനപ്പെട്ട കാര്യങ്ങൾ പരിശോധിക്കുക. · Free services only</div></div>
     </main>
     {showMemories && <div className="modal-backdrop" onClick={() => setShowMemories(false)}><section className="modal" onClick={e => e.stopPropagation()}><div className="modal-head"><h2>എന്റെ Memories</h2><button className="icon-btn" onClick={() => setShowMemories(false)}><X/></button></div><p className="muted">നിങ്ങൾ വ്യക്തമായി save ചെയ്ത വിവരങ്ങൾ മാത്രം.</p><button className="primary-btn" onClick={addMemory}><Plus size={16}/> Memory ചേർക്കുക</button>{memories.map(m => <div className="memory-row" key={m.id}><div><small>{m.category}</small><p>{m.content}</p></div><button className="tiny-icon" onClick={() => deleteMemory(m.id)}><Trash2 size={15}/></button></div>)}{!memories.length && <p className="muted">ഇതുവരെ memory save ചെയ്തിട്ടില്ല.</p>}</section></div>}
     {showSettings && <div className="modal-backdrop" onClick={() => setShowSettings(false)}><section className="modal" onClick={e => e.stopPropagation()}><div className="modal-head"><h2>Settings & Account</h2><button className="icon-btn" onClick={() => setShowSettings(false)}><X/></button></div><div className="setting-block"><ShieldCheck/><div><strong>Supabase connection</strong><p>{supabaseConfigured ? "Project URL, publishable key configured." : "Add the two VITE_SUPABASE values to .env.local."}</p></div></div><p className="muted small">ഇമെയിൽ, പാസ്‌വേഡ്, അക്കൗണ്ട് ഒന്നും ആവശ്യമില്ല. Supabase Dashboard → Authentication → Sign In / Providers → Anonymous Sign-Ins ON ആയിരിക്കണം. അതിനുശേഷം ആപ്പ് തുറക്കുമ്പോൾ സ്വകാര്യ സെഷൻ സ്വയം ആരംഭിക്കും.</p><div className="setting-block"><AudioLines/><div><strong>Voice support</strong><p>Browser speech APIs; Malayalam voice availability varies by device and browser.</p></div></div><div className="setting-block"><Activity/><div><strong>AI engine</strong><p>Online AI gateway deployed on Supabase. Anonymous session ഉപയോഗിച്ച് പ്രവർത്തിക്കുന്നു. Gemini API key, free-tier availability എന്നിവ ഇനിയും പരിശോധിക്കണം. Paid fallback enabled അല്ല.</p></div></div></section></div>}
