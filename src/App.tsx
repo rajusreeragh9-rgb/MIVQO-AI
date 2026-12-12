@@ -75,7 +75,7 @@ export default function App() {
   }
   async function register() {
     if (!supabase || authBusy) return;
-    if (!email.trim() || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim())) {
+    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       setAuthMessage("ശരിയായ ഇമെയിൽ വിലാസം നൽകുക."); return;
     }
     if (password.length < 6) { setAuthMessage("പാസ്‌വേഡ് കുറഞ്ഞത് 6 അക്ഷരമെങ്കിലും വേണം."); return; }
