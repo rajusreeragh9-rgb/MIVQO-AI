@@ -2,6 +2,9 @@
 
 A private, Malayalam-first personal AI assistant PWA. This repository is independent from the MIVQO shopping business.
 
+## Android online + offline roadmap
+The target is one Android app that uses a cloud model while online and a local GGUF model when offline. The device target is Realme X2 Pro (8 GB RAM / 128 GB). See [the Android/offline architecture plan](docs/ANDROID_OFFLINE_PLAN.md). The current PWA is only an early web foundation; it does not yet run a local AI model or provide offline AI inference.
+
 ## Current foundation
 - React + TypeScript + Vite
 - Supabase Auth, Postgres, private Storage
