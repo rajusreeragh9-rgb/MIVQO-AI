@@ -46,9 +46,9 @@ export function learnFromMessage(text: string, mode: "typed" | "voice", previous
 }
 export function extractUserName(message: string): string | null {
   const value = message.trim().replace(/[.!?,،؛:]+$/g, "").trim();
-  const match = value.match(/^(?:ente|entte|entey|എന്റെ)\\s+(?:peru|പേര്)\\s+(.+)$/i);
+  const match = value.match(/^(?:ente|entte|entey|എന്റെ)\s+(?:peru|പേര്)\s+(.+)$/i);
   if (!match) return null;
-  const name = match[1].trim().replace(/\\s+/g, " ");
+  const name = match[1].trim().replace(/\s+/g, " ");
   if (!name || name.length > 40 || /^(entha|enthaa|what|is|എന്താ|എന്താണ്)$/i.test(name)) return null;
   return name.split(" ").map(part => part.charAt(0).toLocaleUpperCase("en-US") + part.slice(1)).join(" ");
 }
