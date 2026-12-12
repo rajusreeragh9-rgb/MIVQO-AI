@@ -26,9 +26,12 @@ import java.util.UUID
 data class LocalReminder(val id:String,val title:String,val hour:Int,val minute:Int)
 data class MoneyEntry(val id:String,val person:String,val amount:Double,val direction:String,val dueDate:String)
 data class PersonalTask(val id:String,val title:String,val category:String,val done:Boolean=false)
+data class StyleProfile(val faceShape:String="",val hairType:String="",val clothingStyle:String="",val notes:String="")
 
 object PersonalStore {
  private const val PREFS="mivqo_personal"
+ fun style(c:Context):StyleProfile { val p=c.getSharedPreferences(PREFS,0); return StyleProfile(p.getString("style_face","")?:"",p.getString("style_hair","")?:"",p.getString("style_clothes","")?:"",p.getString("style_notes","")?:"") }
+ fun saveStyle(c:Context,s:StyleProfile) { c.getSharedPreferences(PREFS,0).edit().putString("style_face",s.faceShape).putString("style_hair",s.hairType).putString("style_clothes",s.clothingStyle).putString("style_notes",s.notes).apply() }
  fun tasks(c:Context):List<PersonalTask> = runCatching {
   val a=JSONArray(c.getSharedPreferences(PREFS,0).getString("tasks","[]"))
   (0 until a.length()).map { val o=a.getJSONObject(it); PersonalTask(o.getString("id"),o.getString("title"),o.optString("category","Task"),o.optBoolean("done",false)) }
@@ -104,6 +107,11 @@ private fun PersonalManagerScreen(c:Context) {
  var taskCategory by remember { mutableStateOf("Task") }
  var reminders by remember { mutableStateOf(PersonalStore.reminders(c)) }
  var money by remember { mutableStateOf(PersonalStore.money(c)) }
+ var faceShape by remember { mutableStateOf(PersonalStore.style(c).faceShape) }
+ var hairType by remember { mutableStateOf(PersonalStore.style(c).hairType) }
+ var clothingStyle by remember { mutableStateOf(PersonalStore.style(c).clothingStyle) }
+ var styleNotes by remember { mutableStateOf(PersonalStore.style(c).notes) }
+ var styleSaved by remember { mutableStateOf(false) }
  var title by remember { mutableStateOf("") }; var time by remember { mutableStateOf("08:00") }
  var person by remember { mutableStateOf("") }; var amount by remember { mutableStateOf("") }
  var direction by remember { mutableStateOf("എനിക്ക് കിട്ടാനുള്ളത്") }; var due by remember { mutableStateOf("") }
@@ -111,10 +119,11 @@ private fun PersonalManagerScreen(c:Context) {
  MaterialTheme(colorScheme=darkColorScheme()) {
   Scaffold(topBar={TopAppBar(title={Text("MIVQO Personal Manager")},navigationIcon={TextButton(onClick={ (c as? ComponentActivity)?.finish() }){Text("Back")} })}) { pad ->
    Column(Modifier.fillMaxSize().padding(pad).padding(14.dp)) {
-    TabRow(selectedTabIndex=tab) {
+    ScrollableTabRow(selectedTabIndex=tab) {
      Tab(tab==0,{tab=0},text={Text("Reminders")})
      Tab(tab==1,{tab=1},text={Text("Money")})
      Tab(tab==2,{tab=2},text={Text("Tasks / Plans")})
+     Tab(tab==3,{tab=3},text={Text("Style")})
     }
     Spacer(Modifier.height(12.dp))
     if(tab==0) {
@@ -159,7 +168,7 @@ private fun PersonalManagerScreen(c:Context) {
        TextButton(onClick={PersonalStore.removeMoney(c,m);money=PersonalStore.money(c)}){Text("നീക്കുക")}
       }}
      }}
-    } else {
+    } else if(tab==2) {
      Text("ദിവസത്തെ Tasks / Plans",style=MaterialTheme.typography.titleMedium)
      OutlinedTextField(taskTitle,{taskTitle=it},label={Text("എന്താണ് ചെയ്യേണ്ടത്?")},modifier=Modifier.fillMaxWidth())
      Row {
@@ -180,6 +189,16 @@ private fun PersonalManagerScreen(c:Context) {
        TextButton(onClick={PersonalStore.removeTask(c,t);tasks=PersonalStore.tasks(c)}){Text("നീക്കുക")}
       }}
      }}
+    } else {
+     Text("നിന്റെ Personal Style Profile",style=MaterialTheme.typography.titleMedium)
+     Text("ഇവ ചേർത്താൽ ഡ്രസ്, ഹെയർകട്ട് നിർദേശങ്ങൾ കൂടുതൽ അനുയോജ്യമാക്കാം.",style=MaterialTheme.typography.bodySmall)
+     OutlinedTextField(faceShape,{faceShape=it},label={Text("മുഖത്തിന്റെ ആകൃതി (ഉദാ: Oval / Round / അറിയില്ല)")},modifier=Modifier.fillMaxWidth())
+     OutlinedTextField(hairType,{hairType=it},label={Text("മുടിയുടെ സ്വഭാവം (ഉദാ: Wavy / Curly / Straight)")},modifier=Modifier.fillMaxWidth())
+     OutlinedTextField(clothingStyle,{clothingStyle=it},label={Text("ഇഷ്ടമുള്ള ഡ്രസ് സ്റ്റൈൽ (Casual / Formal / Streetwear)")},modifier=Modifier.fillMaxWidth())
+     OutlinedTextField(styleNotes,{styleNotes=it},label={Text("മറ്റ് ഇഷ്ടങ്ങൾ / ബജറ്റ് / കുറിപ്പുകൾ")},modifier=Modifier.fillMaxWidth(),minLines=2)
+     Button(onClick={PersonalStore.saveStyle(c,StyleProfile(faceShape.trim(),hairType.trim(),clothingStyle.trim(),styleNotes.trim()));styleSaved=true}){Text("Style Profile സേവ് ചെയ്യുക")}
+     if(styleSaved) Text("നിന്റെ Style Profile ഫോണിൽ സേവ് ചെയ്തു.",color=MaterialTheme.colorScheme.primary)
+     Text("ഈ വിവരങ്ങൾ ഈ ഫോണിൽ മാത്രം സൂക്ഷിക്കും.",style=MaterialTheme.typography.bodySmall)
     }
    }
   }
