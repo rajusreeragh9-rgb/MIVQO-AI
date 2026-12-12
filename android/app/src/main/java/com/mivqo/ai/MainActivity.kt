@@ -7,8 +7,11 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.os.Bundle
+import android.speech.RecognizerIntent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -16,6 +19,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -38,6 +42,10 @@ class MainActivity : ComponentActivity() {
         setContent {
             var online by remember { mutableStateOf(hasInternet()) }
             var draft by remember { mutableStateOf("") }
+            val voiceLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+                val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+                if (!spoken.isNullOrBlank()) draft = spoken
+            }
             var busy by remember { mutableStateOf(false) }
             var modelReady by remember { mutableStateOf(false) }
             var modelLoading by remember { mutableStateOf(false) }
@@ -193,7 +201,20 @@ class MainActivity : ComponentActivity() {
                                 placeholder = { Text("മലയാളത്തിലോ Manglish-ലോ ചോദിക്കൂ…") },
                                 maxLines = 4
                             )
-                            Spacer(Modifier.width(8.dp))
+                            Spacer(Modifier.width(4.dp))
+                            IconButton(
+                                enabled = !busy,
+                                onClick = {
+                                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ml-IN")
+                                        putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+                                        putExtra(RecognizerIntent.EXTRA_PROMPT, "മലയാളത്തിൽ സംസാരിക്കൂ")
+                                    }
+                                    runCatching { voiceLauncher.launch(intent) }
+                                }
+                            ) { Icon(Icons.Default.Mic, contentDescription = "Speak", tint = Color(0xFF9BE7B0)) }
+                            Spacer(Modifier.width(4.dp))
                             IconButton(
                                 enabled = draft.isNotBlank() && !busy,
                                 onClick = {
