@@ -129,17 +129,17 @@ export default function App() {
 
       // Start chat creation and file upload without holding up the AI request.
       if (!conversationId) {
-        conversationPromise = supabase
-          .from("conversations")
-          .insert({ user_id: session.user.id, title: "പുതിയ സംഭാഷണം" })
-          .select("id,title,updated_at")
-          .single()
-          .then(({ data, error }) => {
-            if (error || !data) throw new Error(error?.message ?? "Chat create failed");
-            setChats(old => [data, ...old.filter(chat => chat.id !== data.id)]);
-            setActiveId(data.id);
-            return data.id as string;
-          });
+        conversationPromise = (async (): Promise<string> => {
+          const { data, error } = await supabase
+            .from("conversations")
+            .insert({ user_id: session.user.id, title: "പുതിയ സംഭാഷണം" })
+            .select("id,title,updated_at")
+            .single();
+          if (error || !data) throw new Error(error?.message ?? "Chat create failed");
+          setChats(old => [data, ...old.filter(chat => chat.id !== data.id)]);
+          setActiveId(data.id);
+          return data.id as string;
+        })();
       }
 
       if (fileToUpload) {
