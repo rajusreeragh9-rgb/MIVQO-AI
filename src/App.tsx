@@ -9,7 +9,7 @@ type Message = { id: string; role: "user" | "assistant"; content: string; create
 type SpeechRecognitionLike = { lang: string; continuous: boolean; interimResults: boolean; onresult: ((event: any) => void) | null; onerror: (() => void) | null; onend: (() => void) | null; start: () => void; stop: () => void };
 declare global { interface Window { SpeechRecognition?: new () => SpeechRecognitionLike; webkitSpeechRecognition?: new () => SpeechRecognitionLike } }
 
-const welcome: Message = { id: "welcome", role: "assistant", content: "നമസ്കാരം! ഞാൻ MIVQO AI ആണ്. നിങ്ങളുടെ സ്വകാര്യ AI സഹായിയായി മാറാനാണ് എന്റെ ലക്ഷ്യം. ആദ്യം Supabase-ൽ sign in ചെയ്താൽ നിങ്ങളുടെ chat history സുരക്ഷിതമായി save ചെയ്യാം. AI model ബന്ധിപ്പിക്കുന്ന ഘട്ടം ഇപ്പോഴും പൂർത്തിയായിട്ടില്ല." };
+const welcome: Message = { id: "welcome", role: "assistant", content: "നമസ്കാരം! ഞാൻ MIVQO AI ആണ്. Online AI ഉപയോഗിക്കാൻ sign in ചെയ്യുക. Free quota ലഭ്യമല്ലെങ്കിൽ മറുപടി നിർത്തും; paid API ഉപയോഗിക്കില്ല." };
 const uid = () => crypto.randomUUID();
 
 export default function App() {
@@ -32,7 +32,7 @@ export default function App() {
   const [memories, setMemories] = useState<{id:string;content:string;category:string}[]>([]);
   const [attachment, setAttachment] = useState<File | null>(null);
   const [showSettings, setShowSettings] = useState(false);
-  const [notice, setNotice] = useState("AI engine ഇനിയും connect ചെയ്തിട്ടില്ല");
+  const [notice, setNotice] = useState("Online AI · sign in required · free tier only");
   const bottomRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
@@ -85,24 +85,63 @@ export default function App() {
     void loadChats();
   }
   async function send(e?: FormEvent) {
-    e?.preventDefault(); const text = draft.trim(); if ((!text && !attachment) || busy) return;
+    e?.preventDefault();
+    const text = draft.trim();
+    if ((!text && !attachment) || busy) return;
+    if (!session || !supabase) {
+      setNotice("Online AI ഉപയോഗിക്കാൻ ആദ്യം sign in ചെയ്യണം.");
+      setShowSettings(true);
+      return;
+    }
+    if (attachment) {
+      setNotice("ഇപ്പോൾ text chat മാത്രമാണ് AI വിശകലനം ചെയ്യുന്നത്. Attachment private storage-ൽ മാത്രം save ചെയ്യാം; അതിന്റെ ഉള്ളടക്കം AI-ക്ക് ഇനിയും വായിക്കാനാവില്ല.");
+    }
     setBusy(true);
     let conversationId = activeId;
-    if (!conversationId && supabase && session) conversationId = await newChat();
+    if (!conversationId) conversationId = await newChat();
+    if (!conversationId) { setBusy(false); return; }
+
     const userMsg: Message = { id: uid(), role: "user", content: text || "ഫയൽ അറ്റാച്ച് ചെയ്തു" };
-    setMessages(old => [...old, userMsg]); setDraft("");
-    if (attachment && supabase && session) {
+    setMessages(old => [...old, userMsg]);
+    setDraft("");
+
+    if (attachment) {
       const path = session.user.id + "/" + uid() + "-" + attachment.name.replace(/[^a-zA-Z0-9._-]/g, "_");
       const { error } = await supabase.storage.from("personal-files").upload(path, attachment);
       if (error) setNotice("Upload failed: " + error.message);
-      else setNotice("ഫയൽ സ്വകാര്യ storage-ൽ save ചെയ്തു. AI analysis connector ഇനിയും setup ചെയ്തിട്ടില്ല.");
+      else setNotice("ഫയൽ സ്വകാര്യ storage-ൽ save ചെയ്തു; അതിന്റെ ഉള്ളടക്കം ഇപ്പോൾ AI വായിക്കുന്നില്ല.");
     }
     setAttachment(null);
-    if (conversationId) await saveMessage(conversationId, "user", userMsg.content);
-    const answer = "നിങ്ങളുടെ സന്ദേശം ലഭിച്ചു. പക്ഷേ ഇപ്പോൾ AI model API ബന്ധിപ്പിച്ചിട്ടില്ലാത്തതിനാൽ മറുപടി generate ചെയ്യാൻ കഴിയില്ല. Free-tier provider-ന്റെ privacy, quota എന്നിവ പരിശോധിച്ച ശേഷം മാത്രമേ അത് connect ചെയ്യൂ. പണമടയ്ക്കുന്ന API സ്വമേധയാ ഉപയോഗിക്കില്ല.";
-    const botMsg: Message = { id: uid(), role: "assistant", content: answer };
-    setMessages(old => [...old, botMsg]); if (conversationId) await saveMessage(conversationId, "assistant", answer);
-    setBusy(false);
+    await saveMessage(conversationId, "user", userMsg.content);
+
+    try {
+      const history = messages
+        .filter(m => m.id !== "welcome")
+        .slice(-12)
+        .map(m => ({ role: m.role, content: m.content }));
+      const { data, error } = await supabase.functions.invoke("mivqo-chat", {
+        body: { message: text || "I uploaded a file, but do not claim to read it.", history }
+      });
+      if (error) throw error;
+      if (!data || typeof data.answer !== "string" || !data.answer.trim()) {
+        throw new Error(typeof data?.error === "string" ? data.error : "AI response was empty.");
+      }
+      const botMsg: Message = { id: uid(), role: "assistant", content: data.answer.trim() };
+      setMessages(old => [...old, botMsg]);
+      await saveMessage(conversationId!, "assistant", botMsg.content);
+      setNotice("Online AI connected · free-tier quota only");
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : "Unknown error";
+      const friendly = detail.includes("429") || detail.toLowerCase().includes("quota")
+        ? "Free AI quota/rate limit കഴിഞ്ഞു. കുറച്ച് കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കൂ. Paid API സ്വമേധയാ ഉപയോഗിക്കില്ല."
+        : "AI-യുമായി ബന്ധപ്പെടാനായില്ല: " + detail;
+      const botMsg: Message = { id: uid(), role: "assistant", content: friendly };
+      setMessages(old => [...old, botMsg]);
+      await saveMessage(conversationId!, "assistant", botMsg.content);
+      setNotice("Online AI request failed");
+    } finally {
+      setBusy(false);
+    }
   }
   async function deleteChat(id: string) {
     if (!supabase) return;
