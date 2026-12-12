@@ -203,7 +203,7 @@ class MainActivity : ComponentActivity() {
                                     persist(messages, prefs)
                                     busy = true
                                     lifecycleScope.launch {
-                                        val response = if (modelReady) {
+                                        val response = LocalCommandHandler.handle(this@MainActivity, question) ?: if (modelReady) {
                                             runCatching { localModel.generate(question) }.getOrElse { "Local AI error: " + (it.message ?: "unknown error") }
                                         } else if (online) {
                                             "Online AI സേവനം ഇനിയും കണക്ട് ചെയ്തിട്ടില്ല. Offline model ഡൗൺലോഡ് ചെയ്ത് Load Offline AI ഉപയോഗിക്കാം."
