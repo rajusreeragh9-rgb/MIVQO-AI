@@ -136,11 +136,23 @@ private fun PersonalManagerScreen(c:Context) {
      Text("ആർക്കാണ് കൊടുക്കാനുള്ളത് / ആരാണ് തരാനുള്ളത്?",style=MaterialTheme.typography.titleMedium)
      OutlinedTextField(person,{person=it},label={Text("വ്യക്തിയുടെ പേര്")},modifier=Modifier.fillMaxWidth())
      OutlinedTextField(amount,{amount=it},label={Text("തുക (₹)")},modifier=Modifier.fillMaxWidth())
-     Row { FilterChip(direction=="എനിക്ക് കിട്ടാനുള്ളത്",{direction="എനിക്ക് കിട്ടാനുള്ളത്"},label={Text("എനിക്ക് കിട്ടാനുള്ളത്")});Spacer(Modifier.width(8.dp));FilterChip(direction=="ഞാൻ കൊടുക്കാനുള്ളത്",{direction="ഞാൻ കൊടുക്കാനുള്ളത്"},label={Text("ഞാൻ കൊടുക്കാനുള്ളത്")}) }
+     Column {
+      Row { FilterChip(direction=="എനിക്ക് കിട്ടാനുള്ളത്",{direction="എനിക്ക് കിട്ടാനുള്ളത്"},label={Text("എനിക്ക് കിട്ടാനുള്ളത്")});Spacer(Modifier.width(8.dp));FilterChip(direction=="ഞാൻ കൊടുക്കാനുള്ളത്",{direction="ഞാൻ കൊടുക്കാനുള്ളത്"},label={Text("ഞാൻ കൊടുക്കാനുള്ളത്")}) }
+      Row { FilterChip(direction=="വരുമാനം",{direction="വരുമാനം"},label={Text("വരുമാനം")});Spacer(Modifier.width(8.dp));FilterChip(direction=="ചെലവ്",{direction="ചെലവ്"},label={Text("ചെലവ്")}) }
+     }
      OutlinedTextField(due,{due=it},label={Text("തിരിച്ചടവ് തീയതി (ഐച്ഛികം)")},modifier=Modifier.fillMaxWidth())
      Button(onClick={val v=amount.toDoubleOrNull();if(person.isNotBlank()&&v!=null&&v>0){PersonalStore.saveMoney(c,MoneyEntry(UUID.randomUUID().toString(),person.trim(),v,direction,due.trim()));money=PersonalStore.money(c);person="";amount="";due=""}},enabled=person.isNotBlank()&&(amount.toDoubleOrNull()?:0.0)>0){Text("പണം ചേർക്കുക")}
      Spacer(Modifier.height(10.dp))
      Text("കിട്ടാനുള്ളത്: "+fmt.format(money.filter{it.direction=="എനിക്ക് കിട്ടാനുള്ളത്"}.sumOf{it.amount})+"  |  കൊടുക്കാനുള്ളത്: "+fmt.format(money.filter{it.direction=="ഞാൻ കൊടുക്കാനുള്ളത്"}.sumOf{it.amount}),style=MaterialTheme.typography.titleSmall)
+     val incomeTotal = money.filter{it.direction=="വരുമാനം"}.sumOf{it.amount}
+     val expenseTotal = money.filter{it.direction=="ചെലവ്"}.sumOf{it.amount}
+     Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) {
+      Text("സേവിങ്സ് കണക്ക്",style=MaterialTheme.typography.titleMedium)
+      Text("രേഖപ്പെടുത്തിയ വരുമാനം: "+fmt.format(incomeTotal))
+      Text("രേഖപ്പെടുത്തിയ ചെലവ്: "+fmt.format(expenseTotal))
+      Text("ബാക്കി: "+fmt.format(incomeTotal-expenseTotal),style=MaterialTheme.typography.titleLarge)
+      Text("വരുമാനവും ചെലവും ചേർക്കുന്നതനുസരിച്ചുള്ള കണക്കാണ്; ബാങ്ക് ബാലൻസ് സ്വയം ലഭിക്കുന്നതല്ല.",style=MaterialTheme.typography.bodySmall)
+     } }
      LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)){items(money,key={it.id}){m->
       Card(Modifier.fillMaxWidth()){Row(Modifier.fillMaxWidth().padding(10.dp),horizontalArrangement=Arrangement.SpaceBetween){
        Column(Modifier.weight(1f)){Text(m.person);Text(m.direction+" · "+fmt.format(m.amount),style=MaterialTheme.typography.bodySmall);if(m.dueDate.isNotBlank())Text("തീയതി: "+m.dueDate,style=MaterialTheme.typography.bodySmall)}
