@@ -3,6 +3,8 @@
 Native Android app targeting Android 11+ and arm64 devices such as the Realme X2 Pro (8 GB RAM / 128 GB storage).
 
 ## Build
+
+Native builds require Android NDK 27.2 and CMake 3.22.1, installed by the CI workflow.
 GitHub Actions builds a debug APK. The Android build now compiles llama.cpp from its upstream source with the Android NDK for arm64-v8a.
 
 ## Implemented
