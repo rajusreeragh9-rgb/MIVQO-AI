@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 
 private data class ChatMessage(val fromUser: Boolean, val text: String)
 
@@ -37,6 +38,14 @@ class MainActivity : ComponentActivity() {
             var online by remember { mutableStateOf(hasInternet()) }
             var draft by remember { mutableStateOf("") }
             var busy by remember { mutableStateOf(false) }
+            val modelManager = remember { ModelDownloadManager(this@MainActivity) }
+            var modelStatus by remember { mutableStateOf(modelManager.currentStatus()) }
+            LaunchedEffect(Unit) {
+                while (true) {
+                    modelStatus = modelManager.currentStatus()
+                    delay(1000)
+                }
+            }
             val messages = remember {
                 mutableStateListOf<ChatMessage>().apply {
                     if (initial.isNullOrBlank()) {
@@ -85,7 +94,48 @@ class MainActivity : ComponentActivity() {
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
-                        Spacer(Modifier.height(12.dp))
+                        Spacer(Modifier.height(10.dp))
+                        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF18251D))) {
+                            Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                                Text("Offline AI Model", color = Color(0xFFB9F4C8), style = MaterialTheme.typography.titleSmall)
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    when (modelStatus.state) {
+                                        ModelDownloadManager.Status.State.NOT_DOWNLOADED -> "Qwen 1.5B • ഏകദേശം 1.12 GB • Wi-Fi വഴി ഡൗൺലോഡ് ചെയ്യാം."
+                                        ModelDownloadManager.Status.State.QUEUED -> "ഡൗൺലോഡ് ക്യൂവിലാണ്. Wi-Fi കണക്ഷൻ ലഭിക്കുമ്പോൾ തുടങ്ങും."
+                                        ModelDownloadManager.Status.State.DOWNLOADING -> "ഡൗൺലോഡ് നടക്കുന്നു: ${modelStatus.progressPercent}%"
+                                        ModelDownloadManager.Status.State.PAUSED -> "ഡൗൺലോഡ് താൽക്കാലികമായി നിർത്തിയിരിക്കുന്നു."
+                                        ModelDownloadManager.Status.State.COMPLETE -> "Model ഫയൽ ഡൗൺലോഡ് പൂർത്തിയായി. AI inference engine ഇനിയും ബന്ധിപ്പിക്കേണ്ടതുണ്ട്."
+                                        ModelDownloadManager.Status.State.FAILED -> "ഡൗൺലോഡ് പരാജയപ്പെട്ടു. വീണ്ടും ശ്രമിക്കാം."
+                                    },
+                                    color = Color(0xFFD4E5D8), style = MaterialTheme.typography.bodySmall
+                                )
+                                if (modelStatus.state == ModelDownloadManager.Status.State.DOWNLOADING ||
+                                    modelStatus.state == ModelDownloadManager.Status.State.QUEUED ||
+                                    modelStatus.state == ModelDownloadManager.Status.State.PAUSED) {
+                                    Spacer(Modifier.height(8.dp))
+                                    LinearProgressIndicator(
+                                        progress = { modelStatus.progressPercent / 100f },
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+                                Spacer(Modifier.height(8.dp))
+                                Button(
+                                    onClick = {
+                                        modelManager.startDownload()
+                                        modelStatus = modelManager.currentStatus()
+                                    },
+                                    enabled = online && modelStatus.state !in listOf(
+                                        ModelDownloadManager.Status.State.QUEUED,
+                                        ModelDownloadManager.Status.State.DOWNLOADING,
+                                        ModelDownloadManager.Status.State.COMPLETE
+                                    )
+                                ) {
+                                    Text(if (modelStatus.state == ModelDownloadManager.Status.State.COMPLETE) "Model Downloaded" else "Download Model (Wi-Fi only)")
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(10.dp))
                         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             items(messages) { msg ->
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = if (msg.fromUser) Arrangement.End else Arrangement.Start) {
