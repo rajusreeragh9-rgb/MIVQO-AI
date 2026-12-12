@@ -44,6 +44,14 @@ export function learnFromMessage(text: string, mode: "typed" | "voice", previous
     learnedAt: new Date().toISOString()
   };
 }
+export function extractUserName(message: string): string | null {
+  const value = message.trim().replace(/[.!?,،؛:]+$/g, "").trim();
+  const match = value.match(/^(?:ente|entte|entey|എന്റെ)\\s+(?:peru|പേര്)\\s+(.+)$/i);
+  if (!match) return null;
+  const name = match[1].trim().replace(/\\s+/g, " ");
+  if (!name || name.length > 40 || /^(entha|enthaa|what|is|എന്താ|എന്താണ്)$/i.test(name)) return null;
+  return name.split(" ").map(part => part.charAt(0).toLocaleUpperCase("en-US") + part.slice(1)).join(" ");
+}
 const money = (n:number) => "₹" + n.toLocaleString("en-IN");
 export function personalReply(question: string, data: PersonalData): string {
   const q = question.toLowerCase();
@@ -51,6 +59,7 @@ export function personalReply(question: string, data: PersonalData): string {
   const l = { ...emptyLearning(), ...(data.learning || {}) };
   const asksAssistantName = /(നിന്റെ|നിങ്ങളുടെ)\s*പേര്|നിന്റെ\s*പേരെന്താ|പേര്\s*എന്താ|n+i+n+t+e?\s+p+e+r+u\s+e+n+t+h+a|n+i+n+d+e?\s+p+e+r+u\s+e+n+t+h+a|n+i+n+t+t+e\s+p+e+r+u|ningalude\s+peru|what is your name|whats your name|who are you|your name/.test(normalized);
   if (asksAssistantName) return "എന്റെ പേര് JARVIS എന്നാണ്. ഞാൻ നിന്റെ വ്യക്തിഗത AI അസിസ്റ്റന്റാണ്.";
+  if (/എന്റെ പേര് എന്താ|എന്റെ പേരെന്താ|ente peru entha|entte peru entha|what is my name|whats my name/.test(normalized)) return data.profile.name ? "നിന്റെ പേര് "+data.profile.name+" എന്നാണ്." : "നിന്റെ പേര് എനിക്ക് ഇതുവരെ അറിയില്ല. “എന്റെ പേര് Sreeragh” എന്ന് പറഞ്ഞാൽ ഞാൻ പ്രൊഫൈലിൽ സൂക്ഷിക്കാം.";
   if (/എന്നെപ്പറ്റി|എന്നെ കുറിച്ച്|എന്തൊക്കെ അറിയാം|what do you know about me/.test(q)) {
     const p = data.profile;
     return "ഇതുവരെ ഞാൻ പഠിച്ചിട്ടുള്ളത്:\n" +
