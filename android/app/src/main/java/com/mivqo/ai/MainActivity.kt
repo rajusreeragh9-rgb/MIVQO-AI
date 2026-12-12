@@ -159,20 +159,20 @@ class MainActivity : ComponentActivity() {
             }
 
             MaterialTheme(colorScheme = darkColorScheme(
-                primary = Color(0xFFE5E5E5),
-                background = Color(0xFF212121),
-                surface = Color(0xFF2F2F2F),
+                primary = Color(0xFF6EE7B7),
+                background = Color(0xFF0B1020),
+                surface = Color(0xFF151F30),
                 onSurface = Color(0xFFECECEC)
             )) {
-                Surface(Modifier.fillMaxSize(), color = Color(0xFF212121)) {
+                Surface(Modifier.fillMaxSize(), color = Color(0xFF0B1020)) {
                     Column(Modifier.fillMaxSize()) {
                         // ChatGPT-inspired compact top bar.
                         Row(
-                            modifier = Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 12.dp),
+                            modifier = Modifier.fillMaxWidth().height(68.dp).padding(horizontal = 18.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(Modifier.weight(1f)) {
-                                Text("MIVQO AI", color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                Text("MIVQO AI", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                                 Text(
                                     when {
                                         modelReady -> if (online) "Offline model ready • Internet available" else "Offline model ready"
@@ -211,7 +211,7 @@ class MainActivity : ComponentActivity() {
                         if (showModelPanel) {
                             Card(
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-                                colors = CardDefaults.cardColors(containerColor = Color(0xFF303030))
+                                colors = CardDefaults.cardColors(containerColor = Color(0xFF172235))
                             ) {
                                 Column(Modifier.fillMaxWidth().padding(12.dp)) {
                                     Text("Offline AI Model", color = Color.White, fontWeight = FontWeight.SemiBold)
@@ -273,14 +273,14 @@ class MainActivity : ComponentActivity() {
                         LazyColumn(
                             state = chatListState,
                             modifier = Modifier.weight(1f).fillMaxWidth(),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 18.dp),
+                            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 22.dp),
                             verticalArrangement = Arrangement.spacedBy(18.dp)
                         ) {
                             items(messages) { msg ->
                                 if (msg.fromUser) {
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                                         Surface(
-                                            color = Color(0xFF303030),
+                                            color = Color(0xFF172235),
                                             shape = RoundedCornerShape(22.dp),
                                             modifier = Modifier.widthIn(max = 310.dp)
                                         ) {
@@ -290,7 +290,7 @@ class MainActivity : ComponentActivity() {
                                 } else {
                                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                                         Surface(
-                                            color = Color(0xFF10A37F),
+                                            color = Color(0xFF34D399),
                                             shape = RoundedCornerShape(50),
                                             modifier = Modifier.size(28.dp)
                                         ) {
@@ -313,11 +313,11 @@ class MainActivity : ComponentActivity() {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         CircularProgressIndicator(
                                             modifier = Modifier.size(18.dp),
-                                            color = Color(0xFF10A37F),
+                                            color = Color(0xFF34D399),
                                             strokeWidth = 2.dp
                                         )
                                         Spacer(Modifier.width(10.dp))
-                                        Text("MIVQO AI മറുപടി തയ്യാറാക്കുന്നു…", color = Color(0xFFBDBDBD), style = MaterialTheme.typography.bodySmall)
+                                        Text("MIVQO AI ചിന്തിക്കുന്നു…", color = Color(0xFF9AAAC0), style = MaterialTheme.typography.bodySmall)
                                     }
                                 }
                             }
@@ -325,9 +325,9 @@ class MainActivity : ComponentActivity() {
 
                         // Rounded ChatGPT-style message composer.
                         Surface(
-                            color = Color(0xFF303030),
+                            color = Color(0xFF172235),
                             shape = RoundedCornerShape(28.dp),
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
@@ -337,14 +337,14 @@ class MainActivity : ComponentActivity() {
                                     value = draft,
                                     onValueChange = { draft = it },
                                     modifier = Modifier.weight(1f),
-                                    placeholder = { Text("Message MIVQO AI", color = Color(0xFFAAAAAA)) },
+                                    placeholder = { Text("MIVQO AI-യോട് ചോദിക്കൂ…", color = Color(0xFF9AAAC0)) },
                                     maxLines = 5,
                                     colors = OutlinedTextFieldDefaults.colors(
                                         focusedBorderColor = Color.Transparent,
                                         unfocusedBorderColor = Color.Transparent,
                                         focusedTextColor = Color.White,
                                         unfocusedTextColor = Color.White,
-                                        cursorColor = Color(0xFF10A37F),
+                                        cursorColor = Color(0xFF34D399),
                                         focusedContainerColor = Color.Transparent,
                                         unfocusedContainerColor = Color.Transparent
                                     )
@@ -369,7 +369,7 @@ class MainActivity : ComponentActivity() {
                                     modifier = Modifier.size(42.dp)
                                 ) {
                                     Surface(
-                                        color = if (draft.isNotBlank() && !busy) Color(0xFF10A37F) else Color(0xFF555555),
+                                        color = if (draft.isNotBlank() && !busy) Color(0xFF34D399) else Color(0xFF555555),
                                         shape = RoundedCornerShape(50),
                                         modifier = Modifier.size(38.dp)
                                     ) {
