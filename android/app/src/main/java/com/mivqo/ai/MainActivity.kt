@@ -52,6 +52,24 @@ class MainActivity : ComponentActivity() {
                 val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
                 if (!spoken.isNullOrBlank()) draft = spoken
             }
+            val modelManager = remember { ModelDownloadManager(this@MainActivity) }
+            val persistentStorage = remember { PersistentModelStorage(this@MainActivity) }
+            var persistentFolderChosen by remember { mutableStateOf(persistentStorage.savedTreeUri() != null) }
+            val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+                if (uri != null) {
+                    runCatching { persistentStorage.rememberFolder(uri) }
+                    persistentFolderChosen = persistentStorage.savedTreeUri() != null
+                    lifecycleScope.launch {
+                        val modelFile = modelManager.modelFile()
+                        if (modelFile.exists() && modelFile.length() > 0L) {
+                            persistentStorage.syncFromApp(modelFile)
+                        } else {
+                            persistentStorage.restoreToApp(modelFile)
+                        }
+                        modelStatus = modelManager.currentStatus()
+                    }
+                }
+            }
             var busy by remember { mutableStateOf(false) }
             var voiceReplyEnabled by remember { mutableStateOf(true) }
             var offlineMalayalamVoiceReady by remember { mutableStateOf(false) }
@@ -77,6 +95,13 @@ class MainActivity : ComponentActivity() {
                 while (true) {
                     modelStatus = modelManager.currentStatus()
                     delay(1000)
+                }
+            }
+
+            // Keep completed downloads in the user-selected folder as a second copy.
+            LaunchedEffect(modelStatus.state, persistentFolderChosen) {
+                if (modelStatus.state == ModelDownloadManager.Status.State.COMPLETE && persistentFolderChosen) {
+                    persistentStorage.syncFromApp(modelManager.modelFile())
                 }
             }
 
@@ -235,7 +260,15 @@ class MainActivity : ComponentActivity() {
                                             modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
                                         )
                                     }
+                                    Text(
+                                        if (persistentFolderChosen) "പുതിയ മോഡൽ സ്ഥിരം ഫോൾഡറിലും സൂക്ഷിക്കും" else "പുതിയ മോഡൽ നിലനിർത്താൻ സ്ഥിരം ഫോൾഡർ തിരഞ്ഞെടുക്കുക",
+                                        color = Color(0xFF9BE7B0),
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
                                     Row(verticalAlignment = Alignment.CenterVertically) {
+                                        TextButton(onClick = { folderPicker.launch(null) }) {
+                                            Text(if (persistentFolderChosen) "Change folder" else "Choose permanent folder")
+                                        }
                                         if (modelStatus.state != ModelDownloadManager.Status.State.COMPLETE) {
                                             TextButton(
                                                 enabled = online && modelStatus.state !in listOf(
