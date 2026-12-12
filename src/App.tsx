@@ -1,0 +1,171 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { FormEvent } from "react";
+import { Activity, Archive, ArrowUp, AudioLines, Bot, Check, ChevronDown, Copy, ImagePlus, Menu, Mic, Moon, Plus, Search, Send, Settings, ShieldCheck, Sparkles, Sun, Trash2, Volume2, VolumeX, X } from "lucide-react";
+import type { Session } from "@supabase/supabase-js";
+import { supabase, supabaseConfigured } from "./lib/supabase";
+
+type Chat = { id: string; title: string; updated_at: string };
+type Message = { id: string; role: "user" | "assistant"; content: string; created_at?: string };
+type SpeechRecognitionLike = { lang: string; continuous: boolean; interimResults: boolean; onresult: ((event: any) => void) | null; onerror: (() => void) | null; onend: (() => void) | null; start: () => void; stop: () => void };
+declare global { interface Window { SpeechRecognition?: new () => SpeechRecognitionLike; webkitSpeechRecognition?: new () => SpeechRecognitionLike } }
+
+const welcome: Message = { id: "welcome", role: "assistant", content: "നമസ്കാരം! ഞാൻ MIVQO AI ആണ്. നിങ്ങളുടെ സ്വകാര്യ AI സഹായിയായി മാറാനാണ് എന്റെ ലക്ഷ്യം. ആദ്യം Supabase-ൽ sign in ചെയ്താൽ നിങ്ങളുടെ chat history സുരക്ഷിതമായി save ചെയ്യാം. AI model ബന്ധിപ്പിക്കുന്ന ഘട്ടം ഇപ്പോഴും പൂർത്തിയായിട്ടില്ല." };
+const uid = () => crypto.randomUUID();
+
+export default function App() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [authMessage, setAuthMessage] = useState("");
+  const [chats, setChats] = useState<Chat[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<Message[]>([welcome]);
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [drawer, setDrawer] = useState(false);
+  const [dark, setDark] = useState(true);
+  const [listening, setListening] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const [search, setSearch] = useState("");
+  const [showMemories, setShowMemories] = useState(false);
+  const [memories, setMemories] = useState<{id:string;content:string;category:string}[]>([]);
+  const [attachment, setAttachment] = useState<File | null>(null);
+  const [showSettings, setShowSettings] = useState(false);
+  const [notice, setNotice] = useState("AI engine ഇനിയും connect ചെയ്തിട്ടില്ല");
+  const bottomRef = useRef<HTMLDivElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+
+  useEffect(() => {
+    if (!supabase) { setAuthReady(true); return; }
+    supabase.auth.getSession().then(({ data }) => { setSession(data.session); setAuthReady(true); });
+    const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => { if (session) { void loadChats(); void loadMemories(); } }, [session]);
+  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, busy]);
+  const filteredChats = useMemo(() => chats.filter(c => c.title.toLowerCase().includes(search.toLowerCase())), [chats, search]);
+
+  async function authenticate(e: FormEvent) {
+    e.preventDefault(); if (!supabase) return;
+    setAuthMessage("Processing…");
+    const result = await supabase.auth.signInWithPassword({ email, password });
+    if (result.error) setAuthMessage(result.error.message);
+  }
+  async function register() {
+    if (!supabase) return;
+    const result = await supabase.auth.signUp({ email, password });
+    setAuthMessage(result.error ? result.error.message : "Email confirmation ആവശ്യമുണ്ടെങ്കിൽ inbox പരിശോധിക്കുക.");
+  }
+  async function loadChats() {
+    if (!supabase || !session) return;
+    const { data, error } = await supabase.from("conversations").select("id,title,updated_at").order("updated_at", { ascending: false });
+    if (!error && data) { setChats(data); if (!activeId && data[0]) await openChat(data[0].id); }
+  }
+  async function openChat(id: string) {
+    if (!supabase || !session) return;
+    setActiveId(id);
+    const { data } = await supabase.from("messages").select("id,role,content,created_at").eq("conversation_id", id).order("created_at");
+    setMessages((data as Message[] | null) ?? []);
+    setDrawer(false);
+  }
+  async function newChat() {
+    if (!supabase || !session) { setActiveId(null); setMessages([welcome]); setDrawer(false); return; }
+    const { data, error } = await supabase.from("conversations").insert({ user_id: session.user.id, title: "പുതിയ സംഭാഷണം" }).select("id,title,updated_at").single();
+    if (error || !data) { setNotice(error?.message ?? "Chat create failed"); return; }
+    setChats(old => [data, ...old]); setActiveId(data.id); setMessages([]); setDrawer(false);
+  }
+  async function saveMessage(role: "user" | "assistant", content: string) {
+    if (!supabase || !session || !activeId) return;
+    await supabase.from("messages").insert({ conversation_id: activeId, user_id: session.user.id, role, content });
+    await supabase.from("conversations").update({ updated_at: new Date().toISOString(), title: role === "user" && messages.length === 0 ? content.slice(0, 48) : chats.find(c => c.id === activeId)?.title }).eq("id", activeId);
+    void loadChats();
+  }
+  async function send(e?: FormEvent) {
+    e?.preventDefault(); const text = draft.trim(); if ((!text && !attachment) || busy) return;
+    if (!activeId && supabase && session) await newChat();
+    const userMsg: Message = { id: uid(), role: "user", content: text || "ഫയൽ അറ്റാച്ച് ചെയ്തു" };
+    setMessages(old => [...old, userMsg]); setDraft(""); setBusy(true);
+    if (attachment && supabase && session) {
+      const path = session.user.id + "/" + uid() + "-" + attachment.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const { error } = await supabase.storage.from("personal-files").upload(path, attachment);
+      if (error) setNotice("Upload failed: " + error.message);
+      else setNotice("ഫയൽ സ്വകാര്യ storage-ൽ save ചെയ്തു. AI analysis connector ഇനിയും setup ചെയ്തിട്ടില്ല.");
+    }
+    setAttachment(null);
+    if (activeId) await saveMessage("user", userMsg.content);
+    const answer = "നിങ്ങളുടെ സന്ദേശം ലഭിച്ചു. പക്ഷേ ഇപ്പോൾ AI model API ബന്ധിപ്പിച്ചിട്ടില്ലാത്തതിനാൽ മറുപടി generate ചെയ്യാൻ കഴിയില്ല. Free-tier provider-ന്റെ privacy, quota എന്നിവ പരിശോധിച്ച ശേഷം മാത്രമേ അത് connect ചെയ്യൂ. പണമടയ്ക്കുന്ന API സ്വമേധയാ ഉപയോഗിക്കില്ല.";
+    const botMsg: Message = { id: uid(), role: "assistant", content: answer };
+    setMessages(old => [...old, botMsg]); if (activeId) await saveMessage("assistant", answer);
+    setBusy(false);
+  }
+  async function deleteChat(id: string) {
+    if (!supabase) return;
+    await supabase.from("conversations").delete().eq("id", id);
+    setChats(old => old.filter(c => c.id !== id));
+    if (activeId === id) { setActiveId(null); setMessages([welcome]); }
+  }
+  async function loadMemories() {
+    if (!supabase) return;
+    const { data } = await supabase.from("memories").select("id,content,category").order("updated_at", { ascending: false });
+    setMemories(data ?? []);
+  }
+  async function addMemory() {
+    const content = window.prompt("ഓർമ്മിക്കേണ്ട വിവരം എഴുതുക");
+    if (!content?.trim() || !supabase || !session) return;
+    const { error } = await supabase.from("memories").insert({ user_id: session.user.id, content: content.trim(), category: "personal" });
+    if (error) setNotice(error.message); else void loadMemories();
+  }
+  async function deleteMemory(id: string) {
+    if (!supabase) return;
+    await supabase.from("memories").delete().eq("id", id); void loadMemories();
+  }
+  function startVoice() {
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Recognition) { setNotice("ഈ browser speech recognition പിന്തുണയ്ക്കുന്നില്ല. Chrome-ൽ ശ്രമിക്കുക."); return; }
+    const rec = new Recognition(); rec.lang = "ml-IN"; rec.continuous = false; rec.interimResults = true;
+    rec.onresult = (event) => { let value = ""; for (let i = 0; i < event.results.length; i++) value += event.results[i][0].transcript; setDraft(value); };
+    rec.onerror = () => { setListening(false); setNotice("Voice input ലഭിച്ചില്ല. Microphone permission പരിശോധിക്കുക."); };
+    rec.onend = () => setListening(false); recognitionRef.current = rec; setListening(true); rec.start();
+  }
+  function speak(content: string) {
+    if (!("speechSynthesis" in window)) { setNotice("ഈ device speech output പിന്തുണയ്ക്കുന്നില്ല."); return; }
+    window.speechSynthesis.cancel(); const utterance = new SpeechSynthesisUtterance(content); utterance.lang = "ml-IN";
+    utterance.onstart = () => setSpeaking(true); utterance.onend = () => setSpeaking(false); window.speechSynthesis.speak(utterance);
+  }
+  async function copy(text: string) { await navigator.clipboard.writeText(text); setNotice("Copied"); }
+
+  if (!authReady) return <div className="loading">MIVQO AI</div>;
+  return <div className={dark ? "app dark" : "app light"}>
+    <aside className={drawer ? "sidebar open" : "sidebar"}>
+      <div className="brand"><div className="brand-mark"><Sparkles size={19}/></div><div><strong>MIVQO AI</strong><small>PERSONAL INTELLIGENCE</small></div><button className="icon-btn mobile-close" onClick={() => setDrawer(false)}><X/></button></div>
+      <button className="new-chat" onClick={newChat}><Plus size={17}/> പുതിയ Chat</button>
+      <div className="side-search"><Search size={16}/><input placeholder="Chats തിരയുക" value={search} onChange={e => setSearch(e.target.value)}/></div>
+      <div className="side-label">RECENT CONVERSATIONS</div>
+      <div className="chat-list">{filteredChats.map(chat => <div key={chat.id} className={activeId === chat.id ? "chat-item active" : "chat-item"}><button onClick={() => openChat(chat.id)}>{chat.title}</button><button className="tiny-icon" onClick={() => deleteChat(chat.id)} aria-label="Delete chat"><Trash2 size={14}/></button></div>)}
+        {!filteredChats.length && <p className="muted small">{session ? "ഇതുവരെ chats ഇല്ല" : "Sign in ചെയ്താൽ history ഇവിടെ കാണാം"}</p>}
+      </div>
+      <div className="side-bottom">
+        <button className="side-action" onClick={() => { setShowMemories(true); void loadMemories(); }}><Archive size={17}/> എന്റെ Memories</button>
+        <button className="side-action" onClick={() => setShowSettings(true)}><Settings size={17}/> Settings</button>
+        {session && <button className="side-action" onClick={() => supabase?.auth.signOut()}><X size={17}/> Sign out</button>}
+        <div className="privacy"><ShieldCheck size={16}/><span>Private workspace<br/><small>Personal data protected by RLS</small></span></div>
+      </div>
+    </aside>
+    {drawer && <button className="scrim" onClick={() => setDrawer(false)} aria-label="Close menu"/>}
+    <main className="main">
+      <header className="topbar"><div className="top-left"><button className="icon-btn menu-btn" onClick={() => setDrawer(true)}><Menu/></button><div><strong>Personal Assistant</strong><span className="status"><i/> {notice}</span></div></div><div className="top-actions"><button className="icon-btn" onClick={() => setDark(!dark)} title="Theme">{dark ? <Sun/> : <Moon/>}</button><div className="avatar">{session?.user.email?.[0]?.toUpperCase() ?? "R"}</div></div></header>
+      {!session && <div className="auth-strip"><span>{supabaseConfigured ? "നിങ്ങളുടെ സ്വകാര്യ chat history ഉപയോഗിക്കാൻ sign in ചെയ്യുക." : "Supabase connection configure ചെയ്യുക."}</span><button onClick={() => setShowSettings(true)}>Connect account</button></div>}
+      <section className="conversation">
+        {messages.length <= 1 && <div className="hero"><div className="hero-orb"><Sparkles size={29}/></div><div className="eyebrow">YOUR PERSONAL AI COMPANION</div><h1>എന്താണ് ഇന്ന്<br/><span>ചെയ്തു തരേണ്ടത്?</span></h1><p>മലയാളത്തിൽ ചോദിക്കൂ. Manglish-ലും സംസാരിക്കാം.<br/>ചിന്തകൾ, പഠനം, പ്ലാനുകൾ, കോഡ് — എല്ലാത്തിനും ഒരിടം.</p><div className="suggestions"><button onClick={() => setDraft("എനിക്ക് ഒരു നല്ല daily routine തയ്യാറാക്കി തരാമോ?")}>✦ Daily routine തയ്യാറാക്കാം</button><button onClick={() => setDraft("ഈ code എളുപ്പത്തിൽ വിശദീകരിക്കൂ")}>⌘ Code വിശദീകരിക്കൂ</button><button onClick={() => setDraft("എന്റെ ഒരു project plan തയ്യാറാക്കണം")}>◈ Project plan തയ്യാറാക്കാം</button></div></div>}
+        <div className="messages">{messages.filter(m => m.id !== "welcome" || messages.length === 1).map(m => <article key={m.id} className={"message " + m.role}><div className="message-avatar">{m.role === "assistant" ? <Sparkles size={16}/> : "R"}</div><div className="message-body"><div className="message-name">{m.role === "assistant" ? "MIVQO AI" : "You"}</div><div className="message-text">{m.content}</div><div className="message-tools"><button onClick={() => void copy(m.content)}><Copy size={14}/> Copy</button>{m.role === "assistant" && <button onClick={() => speak(m.content)}><Volume2 size={14}/> Listen</button>}</div></div></article>)}
+          {busy && <div className="typing"><span/><span/><span/> MIVQO AI is thinking…</div>}<div ref={bottomRef}/></div>
+      </section>
+      <div className="composer-wrap"><form className="composer" onSubmit={send}><input ref={fileRef} type="file" accept="image/*,.pdf,.txt,.doc,.docx" hidden onChange={e => setAttachment(e.target.files?.[0] ?? null)}/>{attachment && <div className="attachment-chip">{attachment.name}<button type="button" onClick={() => setAttachment(null)}><X size={13}/></button></div>}<div className="composer-row"><button type="button" className="icon-btn attach" onClick={() => fileRef.current?.click()} title="Attach"><ImagePlus/></button><textarea value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }} placeholder="മലയാളത്തിലോ Manglish-ലോ ചോദിക്കൂ…" rows={1}/><button type="button" className={listening ? "icon-btn active-mic" : "icon-btn"} onClick={() => listening ? recognitionRef.current?.stop() : startVoice()} title="Voice input"><Mic/></button><button type="submit" className="send-btn" disabled={busy || (!draft.trim() && !attachment)}><ArrowUp size={19}/></button></div></form><div className="composer-note">MIVQO AI തെറ്റുകൾ വരുത്താം. പ്രധാനപ്പെട്ട കാര്യങ്ങൾ പരിശോധിക്കുക. · Free services only</div></div>
+    </main>
+    {showMemories && <div className="modal-backdrop" onClick={() => setShowMemories(false)}><section className="modal" onClick={e => e.stopPropagation()}><div className="modal-head"><h2>എന്റെ Memories</h2><button className="icon-btn" onClick={() => setShowMemories(false)}><X/></button></div><p className="muted">നിങ്ങൾ വ്യക്തമായി save ചെയ്ത വിവരങ്ങൾ മാത്രം.</p><button className="primary-btn" onClick={addMemory}><Plus size={16}/> Memory ചേർക്കുക</button>{memories.map(m => <div className="memory-row" key={m.id}><div><small>{m.category}</small><p>{m.content}</p></div><button className="tiny-icon" onClick={() => deleteMemory(m.id)}><Trash2 size={15}/></button></div>)}{!memories.length && <p className="muted">ഇതുവരെ memory save ചെയ്തിട്ടില്ല.</p>}</section></div>}
+    {showSettings && <div className="modal-backdrop" onClick={() => setShowSettings(false)}><section className="modal" onClick={e => e.stopPropagation()}><div className="modal-head"><h2>Settings & Account</h2><button className="icon-btn" onClick={() => setShowSettings(false)}><X/></button></div><div className="setting-block"><ShieldCheck/><div><strong>Supabase connection</strong><p>{supabaseConfigured ? "Project URL, publishable key configured." : "Add the two VITE_SUPABASE values to .env.local."}</p></div></div>{!session && <form className="auth-form" onSubmit={authenticate}><input type="email" placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} required/><input type="password" placeholder="Password (6+ characters)" value={password} onChange={e => setPassword(e.target.value)} minLength={6} required/><button className="primary-btn" type="submit" disabled={!supabaseConfigured}>Sign in</button><button className="secondary-btn" type="button" onClick={register} disabled={!supabaseConfigured}>Create account</button><p className="muted small">{authMessage}</p></form>}<div className="setting-block"><AudioLines/><div><strong>Voice support</strong><p>Browser speech APIs; Malayalam voice availability varies by device and browser.</p></div></div><div className="setting-block"><Activity/><div><strong>AI engine</strong><p>Not connected yet. No paid API is configured or called.</p></div></div></section></div>}
+  </div>;
+}
