@@ -1,6 +1,7 @@
 #include <jni.h>
 #include <android/log.h>
 #include <algorithm>
+#include <chrono>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -8,6 +9,7 @@
 
 #define LOG_TAG "MIVQO-Llama"
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
+#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
 
 namespace {
 std::mutex g_mutex;
@@ -79,6 +81,8 @@ Java_com_mivqo_ai_NativeLlama_generate(JNIEnv * env, jobject, jstring user_promp
         return env->NewStringUTF("Offline model is not loaded.");
     }
 
+    const auto generation_start = std::chrono::steady_clock::now();
+    LOGI("Generation started");
     const std::string question = to_string(env, user_prompt);
     const std::string prompt =
         "<|im_start|>system\nYou are MIVQO AI. Answer clearly and helpfully. "
@@ -97,7 +101,11 @@ Java_com_mivqo_ai_NativeLlama_generate(JNIEnv * env, jobject, jstring user_promp
             static_cast<int32_t>(prompt.size()), tokens.data(),
             static_cast<int32_t>(tokens.size()), false, true);
     }
-    if (token_count <= 0) return env->NewStringUTF("Could not tokenize the prompt.");
+    if (token_count <= 0) {
+        LOGE("Prompt tokenization failed: %d", token_count);
+        return env->NewStringUTF("Could not tokenize the prompt.");
+    }
+    LOGI("Prompt tokenized: %d tokens", token_count);
     tokens.resize(static_cast<size_t>(token_count));
 
     llama_memory_clear(llama_get_memory(g_context), true);
@@ -106,11 +114,13 @@ Java_com_mivqo_ai_NativeLlama_generate(JNIEnv * env, jobject, jstring user_promp
     }
 
     llama_batch batch = llama_batch_get_one(tokens.data(), token_count);
+    LOGI("Prompt decode started");
     if (llama_decode(g_context, batch) != 0) {
         LOGE("Prompt decode failed for %d tokens", token_count);
         return env->NewStringUTF("ചോദ്യം പ്രോസസ് ചെയ്യാൻ കഴിഞ്ഞില്ല. കുറച്ച് ചുരുക്കി വീണ്ടും അയക്കൂ.");
     }
 
+    LOGI("Prompt decode completed");
     llama_sampler_chain_params sampler_params = llama_sampler_chain_default_params();
     llama_sampler * sampler = llama_sampler_chain_init(sampler_params);
     llama_sampler_chain_add(sampler, llama_sampler_init_top_k(40));
@@ -122,6 +132,7 @@ Java_com_mivqo_ai_NativeLlama_generate(JNIEnv * env, jobject, jstring user_promp
     const int limit = std::clamp(static_cast<int>(max_tokens), 1, 384);
     for (int i = 0; i < limit; ++i) {
         const llama_token token = llama_sampler_sample(sampler, g_context, -1);
+        if (i == 0 || (i + 1) % 8 == 0) LOGI("Generated token %d/%d", i + 1, limit);
         if (llama_vocab_is_eog(vocab, token)) break;
 
         char piece[512];
@@ -138,7 +149,9 @@ Java_com_mivqo_ai_NativeLlama_generate(JNIEnv * env, jobject, jstring user_promp
         LOGE("Generation returned an empty answer");
         return env->NewStringUTF("Offline AI മറുപടി സൃഷ്ടിച്ചില്ല. വീണ്ടും ചോദിക്കൂ.");
     }
-    LOGE("Generation completed: %zu bytes", answer.size());
+    const auto elapsed_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::steady_clock::now() - generation_start).count();
+    LOGI("Generation completed: %zu bytes in %lld ms", answer.size(), static_cast<long long>(elapsed_ms));
     return env->NewStringUTF(answer.c_str());
 }
 
