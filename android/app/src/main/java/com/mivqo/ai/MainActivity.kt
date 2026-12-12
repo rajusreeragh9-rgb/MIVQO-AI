@@ -1,6 +1,7 @@
 package com.mivqo.ai
 
 import android.content.Context
+import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -97,7 +98,9 @@ class MainActivity : ComponentActivity() {
                                 Text("MIVQO AI", style = MaterialTheme.typography.titleLarge, color = Color(0xFFB9F4C8))
                                 Text(if (modelReady) "LOCAL AI READY" else if (modelStatus.state == ModelDownloadManager.Status.State.COMPLETE) "MODEL DOWNLOADED • LOAD TO START" else if (online) "ONLINE • Cloud AI setup pending" else "OFFLINE • Download local model", style = MaterialTheme.typography.labelSmall, color = if (modelReady) Color(0xFF8BD6A2) else Color(0xFFFFC078))
                             }
-                            Text("8 GB", color = Color.Gray, style = MaterialTheme.typography.labelSmall)
+                            Button(onClick = { startActivity(Intent(this@MainActivity, PersonalManagerActivity::class.java)) }) {
+                                Text("Personal Manager")
+                            }
                         }
                         Spacer(Modifier.height(12.dp))
                         Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF18251D))) {
