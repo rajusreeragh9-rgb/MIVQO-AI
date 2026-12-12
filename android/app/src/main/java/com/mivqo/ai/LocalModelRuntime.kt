@@ -1,21 +1,44 @@
 package com.mivqo.ai
 
-/**
- * Contract for on-device inference.
- *
- * The first Android milestone intentionally reports "not installed" until a
- * real llama.cpp runtime and a compatible model have been bundled/downloaded.
- * Never return a fabricated AI answer from this placeholder.
- */
-interface LocalModelRuntime {
-    val isReady: Boolean
-    suspend fun generate(prompt: String): String
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** JNI bridge to the local llama.cpp runtime. */
+class NativeLlama {
+    external fun loadModel(modelPath: String): Boolean
+    external fun generate(prompt: String, maxTokens: Int): String
+    external fun unload()
+
+    companion object {
+        init { System.loadLibrary("mivqo_llama") }
+    }
 }
 
-class UnavailableLocalModelRuntime : LocalModelRuntime {
-    override val isReady: Boolean = false
+interface LocalModelRuntime {
+    val isReady: Boolean
+    suspend fun load(modelPath: String): Boolean
+    suspend fun generate(prompt: String): String
+    suspend fun unload()
+}
 
-    override suspend fun generate(prompt: String): String {
-        error("Offline AI model is not installed yet.")
+class LlamaCppRuntime : LocalModelRuntime {
+    private val native = NativeLlama()
+    @Volatile private var loaded = false
+
+    override val isReady: Boolean get() = loaded
+
+    override suspend fun load(modelPath: String): Boolean = withContext(Dispatchers.IO) {
+        loaded = native.loadModel(modelPath)
+        loaded
+    }
+
+    override suspend fun generate(prompt: String): String = withContext(Dispatchers.IO) {
+        check(loaded) { "Offline model is not loaded." }
+        native.generate(prompt, 256)
+    }
+
+    override suspend fun unload() = withContext(Dispatchers.IO) {
+        if (loaded) native.unload()
+        loaded = false
     }
 }
