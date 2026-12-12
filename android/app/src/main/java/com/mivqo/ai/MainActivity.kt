@@ -241,17 +241,29 @@ class MainActivity : ComponentActivity() {
                                     persist(messages, prefs)
                                     busy = true
                                     lifecycleScope.launch {
-                                        val response = LocalCommandHandler.handle(this@MainActivity, question) ?: if (modelReady) {
-                                            runCatching { localModel.generate(question) }.getOrElse { "Local AI error: " + (it.message ?: "unknown error") }
-                                        } else if (online) {
-                                            "Online AI സേവനം ഇനിയും കണക്ട് ചെയ്തിട്ടില്ല. Offline model ഡൗൺലോഡ് ചെയ്ത് Load Offline AI ഉപയോഗിക്കാം."
-                                        } else {
-                                            "Offline AI Model ലോഡ് ചെയ്തിട്ടില്ല. Model ഡൗൺലോഡ് ചെയ്ത് Load Offline AI അമർത്തുക."
+                                        try {
+                                            val response = runCatching {
+                                                LocalCommandHandler.handle(this@MainActivity, question) ?: if (modelReady && localModel.isReady) {
+                                                    localModel.generate(question).ifBlank {
+                                                        "Offline AI ശൂന്യമായ മറുപടിയാണ് നൽകിയത്. ചോദ്യം കുറച്ച് മാറ്റി വീണ്ടും അയക്കൂ."
+                                                    }
+                                                } else if (online) {
+                                                    "Offline AI ഇപ്പോൾ ലോഡ് ചെയ്തിട്ടില്ല. Model status വീണ്ടും പരിശോധിച്ച് ആപ്പ് തുറക്കുക."
+                                                } else {
+                                                    "Offline AI Model ലോഡ് ചെയ്തിട്ടില്ല. ഇന്റർനെറ്റ് കണക്റ്റ് ചെയ്ത് മോഡൽ ലോഡ് ചെയ്യുക."
+                                                }
+                                            }.getOrElse { error ->
+                                                "AI മറുപടി തയ്യാറാക്കുമ്പോൾ പിശക് സംഭവിച്ചു: " + (error.message ?: error.javaClass.simpleName) +
+                                                    ". ആപ്പ് അടച്ച് വീണ്ടും തുറന്ന് ശ്രമിക്കൂ."
+                                            }
+                                            messages.add(ChatMessage(false, response))
+                                            persist(messages, prefs)
+                                            if (voiceReplyEnabled && offlineMalayalamVoiceReady) {
+                                                ttsEngine.value?.speak(response, TextToSpeech.QUEUE_FLUSH, null, "mivqo_reply")
+                                            }
+                                        } finally {
+                                            busy = false
                                         }
-                                        messages.add(ChatMessage(false, response))
-                                        persist(messages, prefs)
-                                        if (voiceReplyEnabled && offlineMalayalamVoiceReady) ttsEngine.value?.speak(response, TextToSpeech.QUEUE_FLUSH, null, "mivqo_reply")
-                                        busy = false
                                     }
                                 }
                             ) { Icon(Icons.Default.Send, contentDescription = "Send", tint = Color(0xFF9BE7B0)) }
