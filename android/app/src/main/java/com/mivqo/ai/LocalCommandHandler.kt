@@ -35,7 +35,6 @@ object LocalCommandHandler {
 
         val timeMatch = Regex("""(?:(രാവിലെ|ഉച്ചയ്ക്ക്|വൈകിട്ട്|വൈകുന്നേരം|രാത്രി)\s*)?(\d{1,2})(?::(\d{2}))?\s*മണിക്ക്""").find(text)
         val daily = listOf("ദിവസവും", "എല്ലാ ദിവസവും", "ദൈനംദിനം", "daily").any { lower.contains(it) }
-        val reminderIntent = listOf("ഓർമ്മിപ്പി", "ഓര്‍മിപ്പി", "remind", "റിമൈൻഡർ").any { lower.contains(it) }
 
         if (daily && reminderIntent && timeMatch != null) {
             var hour = timeMatch.groupValues[2].toIntOrNull() ?: return null
