@@ -125,27 +125,77 @@ export default function App() {
     try {
       const history = messages
         .filter(m => m.id !== "welcome")
-        .slice(-12)
+        .slice(-8)
         .map(m => ({ role: m.role, content: m.content }));
-      const { data, error } = await supabase.functions.invoke("mivqo-chat", {
-        body: { message: text || "I uploaded a file, but do not claim to read it.", history }
+      const { data: authData } = await supabase.auth.getSession();
+      const accessToken = authData.session?.access_token;
+      if (!accessToken) throw new Error("Anonymous session expired. Refresh the page and try again.");
+
+      const response = await fetch("https://iuozfclcuzaurxghmfoc.supabase.co/functions/v1/mivqo-chat", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": supabase.supabaseKey,
+          "Authorization": `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({ message: text || "I uploaded a file, but do not claim to read it.", history }),
       });
-      if (error) throw error;
-      if (!data || typeof data.answer !== "string" || !data.answer.trim()) {
-        throw new Error(typeof data?.error === "string" ? data.error : "AI response was empty.");
+      if (!response.ok) {
+        const failure = await response.json().catch(() => ({}));
+        throw new Error(typeof failure?.error === "string" ? failure.error : `AI request failed (${response.status}).`);
       }
-      const botMsg: Message = { id: uid(), role: "assistant", content: data.answer.trim() };
+      if (!response.body) throw new Error("Streaming is not available in this browser. Refresh and try again.");
+
+      const botId = uid();
+      let answer = "";
+      let buffer = "";
+      const botMsg: Message = { id: botId, role: "assistant", content: "" };
       setMessages(old => [...old, botMsg]);
-      await saveMessage(conversationId!, "assistant", botMsg.content);
-      setNotice("Online AI connected · free-tier quota only");
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+
+      const consumeEvents = (chunk: string) => {
+        buffer += chunk;
+        const lines = buffer.split("\n");
+        buffer = lines.pop() ?? "";
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed.startsWith("data:")) continue;
+          const payloadText = trimmed.slice(5).trim();
+          if (!payloadText || payloadText === "[DONE]") continue;
+          const event = JSON.parse(payloadText);
+          const piece = event?.candidates?.[0]?.content?.parts
+            ?.map((part: { text?: string }) => typeof part.text === "string" ? part.text : "")
+            .join("") ?? "";
+          if (piece) {
+            answer += piece;
+            setMessages(old => old.map(m => m.id === botId ? { ...m, content: answer } : m));
+          }
+          const blocked = event?.promptFeedback?.blockReason;
+          if (blocked && !answer) throw new Error(`AI request blocked: ${blocked}`);
+        }
+      };
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        consumeEvents(decoder.decode(value, { stream: true }));
+      }
+      consumeEvents(decoder.decode());
+      if (!answer.trim()) throw new Error("AI returned an empty response. Please try again.");
+      await saveMessage(conversationId!, "assistant", answer.trim());
+      setNotice("Online AI connected · streaming response · free-tier quota only");
     } catch (err) {
       const detail = err instanceof Error ? err.message : "Unknown error";
       const friendly = detail.includes("429") || detail.toLowerCase().includes("quota")
         ? "Free AI quota/rate limit കഴിഞ്ഞു. കുറച്ച് കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കൂ. Paid API സ്വമേധയാ ഉപയോഗിക്കില്ല."
         : "AI-യുമായി ബന്ധപ്പെടാനായില്ല: " + detail;
       const botMsg: Message = { id: uid(), role: "assistant", content: friendly };
-      setMessages(old => [...old, botMsg]);
-      await saveMessage(conversationId!, "assistant", botMsg.content);
+      setMessages(old => {
+        const last = old[old.length - 1];
+        return last?.role === "assistant" && !last.content ? [...old.slice(0, -1), { ...last, content: friendly }] : [...old, botMsg];
+      });
+      await saveMessage(conversationId!, "assistant", friendly);
       setNotice("Online AI request failed");
     } finally {
       setBusy(false);
