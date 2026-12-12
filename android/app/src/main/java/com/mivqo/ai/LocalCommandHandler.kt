@@ -1,0 +1,55 @@
+package com.mivqo.ai
+
+import android.content.Context
+import java.util.Locale
+import java.util.UUID
+
+/** Malayalam reminder and money commands handled fully on-device. */
+object LocalCommandHandler {
+    fun handle(context: Context, raw: String): String? {
+        val text = raw.trim()
+        val lower = text.lowercase(Locale("ml", "IN"))
+        val timeMatch = Regex("""(?:(രാവിലെ|ഉച്ചയ്ക്ക്|വൈകിട്ട്|വൈകുന്നേരം|രാത്രി)\s*)?(\d{1,2})(?::(\d{2}))?\s*മണിക്ക്""").find(text)
+        val daily = listOf("ദിവസവും", "എല്ലാ ദിവസവും", "ദൈനംദിനം", "daily").any { lower.contains(it) }
+        val reminderIntent = listOf("ഓർമ്മിപ്പി", "ഓര്‍മിപ്പി", "remind", "റിമൈൻഡർ").any { lower.contains(it) }
+
+        if (daily && reminderIntent && timeMatch != null) {
+            var hour = timeMatch.groupValues[2].toIntOrNull() ?: return null
+            val minute = timeMatch.groupValues[3].ifBlank { "0" }.toIntOrNull() ?: 0
+            if (hour !in 1..12 || minute !in 0..59) return "സമയം ശരിയല്ല. ഉദാഹരണം: രാവിലെ 7 മണിക്ക്."
+            when (timeMatch.groupValues[1]) {
+                "രാവിലെ" -> if (hour == 12) hour = 0
+                "ഉച്ചയ്ക്ക്", "വൈകിട്ട്", "വൈകുന്നേരം", "രാത്രി" -> if (hour < 12) hour += 12
+            }
+            val title = text.replace(timeMatch.value, "")
+                .replace(Regex("""(എന്നെ|എനിക്ക്|ദിവസവും|എല്ലാ ദിവസവും|ദൈനംദിനം|ഓർമ്മിപ്പിക്കണം|ഓർമ്മിപ്പിക്കൂ|ഓര്‍മിപ്പിക്കണം|remind me|daily)""", RegexOption.IGNORE_CASE), "")
+                .replace(Regex("""(രാവിലെ|ഉച്ചയ്ക്ക്|വൈകിട്ട്|വൈകുന്നേരം|രാത്രി)"""), "")
+                .replace(Regex("""\s+"""), " ")
+                .trim(' ', '.', ',', '!', '?')
+                .ifBlank { "നിന്റെ പ്ലാൻ പൂർത്തിയാക്കുക" }
+            PersonalStore.saveReminder(context, LocalReminder(UUID.randomUUID().toString(), title, hour, minute))
+            return "ശരി. ദിവസവും %02d:%02d-ന് “%s” ഓർമ്മിപ്പിക്കാം. ഇത് ഫോണിൽ തന്നെ സേവ് ചെയ്തു.".format(hour, minute, title)
+        }
+
+        val receivable = Regex("""^(.+?)\s+എനിക്ക്\s+([\d,]+)\s*രൂപ\s+തരാനുണ്ട്$""").find(text)
+        if (receivable != null) {
+            val person = receivable.groupValues[1].trim()
+            val amount = receivable.groupValues[2].replace(",", "").toDoubleOrNull() ?: return null
+            if (person.isNotBlank() && amount > 0) {
+                PersonalStore.saveMoney(context, MoneyEntry(UUID.randomUUID().toString(), person, amount, "എനിക്ക് കിട്ടാനുള്ളത്", ""))
+                return "$person-ൽ നിന്ന് ₹$amount നിനക്ക് കിട്ടാനുണ്ട്. ഫോണിൽ സേവ് ചെയ്തു."
+            }
+        }
+
+        val payable = Regex("""^ഞാൻ\s+(.+?)\s+([\d,]+)\s*രൂപ\s+കൊടുക്കാനുണ്ട്$""").find(text)
+        if (payable != null) {
+            val person = payable.groupValues[1].trim()
+            val amount = payable.groupValues[2].replace(",", "").toDoubleOrNull() ?: return null
+            if (person.isNotBlank() && amount > 0) {
+                PersonalStore.saveMoney(context, MoneyEntry(UUID.randomUUID().toString(), person, amount, "ഞാൻ കൊടുക്കാനുള്ളത്", ""))
+                return "$person-ന് ₹$amount കൊടുക്കാനുണ്ട്. ഫോണിൽ സേവ് ചെയ്തു."
+            }
+        }
+        return null
+    }
+}
