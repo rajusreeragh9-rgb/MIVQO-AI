@@ -24,7 +24,7 @@ import java.util.Locale
 import java.util.UUID
 
 data class LocalReminder(val id:String,val title:String,val hour:Int,val minute:Int)
-data class MoneyEntry(val id:String,val person:String,val amount:Double,val direction:String,val dueDate:String)
+data class MoneyEntry(val id:String,val person:String,val amount:Double,val direction:String,val dueDate:String,val paidAmount:Double=0.0) { val remaining:Double get()=(amount-paidAmount).coerceAtLeast(0.0) }
 data class PersonalTask(val id:String,val title:String,val category:String,val done:Boolean=false)
 data class StyleProfile(val faceShape:String="",val hairType:String="",val clothingStyle:String="",val notes:String="")
 
@@ -60,14 +60,18 @@ object PersonalStore {
  }
  fun money(c:Context):List<MoneyEntry> = runCatching {
   val a=JSONArray(c.getSharedPreferences(PREFS,0).getString("money","[]"))
-  (0 until a.length()).map { val o=a.getJSONObject(it); MoneyEntry(o.getString("id"),o.getString("person"),o.getDouble("amount"),o.getString("direction"),o.optString("dueDate","")) }
+  (0 until a.length()).map { val o=a.getJSONObject(it); MoneyEntry(o.getString("id"),o.getString("person"),o.getDouble("amount"),o.getString("direction"),o.optString("dueDate",""),o.optDouble("paidAmount",0.0)) }
  }.getOrDefault(emptyList())
  fun saveMoney(c:Context,m:MoneyEntry) {
-  val a=JSONArray(); (money(c)+m).forEach { a.put(JSONObject().put("id",it.id).put("person",it.person).put("amount",it.amount).put("direction",it.direction).put("dueDate",it.dueDate)) }
+  val a=JSONArray(); (money(c)+m).forEach { a.put(JSONObject().put("id",it.id).put("person",it.person).put("amount",it.amount).put("direction",it.direction).put("dueDate",it.dueDate).put("paidAmount",it.paidAmount)) }
+  c.getSharedPreferences(PREFS,0).edit().putString("money",a.toString()).apply()
+ }
+ fun updateMoney(c:Context,m:MoneyEntry) {
+  val a=JSONArray(); (money(c).filterNot{it.id==m.id}+m).forEach { a.put(JSONObject().put("id",it.id).put("person",it.person).put("amount",it.amount).put("direction",it.direction).put("dueDate",it.dueDate).put("paidAmount",it.paidAmount)) }
   c.getSharedPreferences(PREFS,0).edit().putString("money",a.toString()).apply()
  }
  fun removeMoney(c:Context,m:MoneyEntry) {
-  val a=JSONArray(); money(c).filterNot{it.id==m.id}.forEach { a.put(JSONObject().put("id",it.id).put("person",it.person).put("amount",it.amount).put("direction",it.direction).put("dueDate",it.dueDate)) }
+  val a=JSONArray(); money(c).filterNot{it.id==m.id}.forEach { a.put(JSONObject().put("id",it.id).put("person",it.person).put("amount",it.amount).put("direction",it.direction).put("dueDate",it.dueDate).put("paidAmount",it.paidAmount)) }
   c.getSharedPreferences(PREFS,0).edit().putString("money",a.toString()).apply()
  }
 }
@@ -112,6 +116,8 @@ private fun PersonalManagerScreen(c:Context) {
  var clothingStyle by remember { mutableStateOf(PersonalStore.style(c).clothingStyle) }
  var styleNotes by remember { mutableStateOf(PersonalStore.style(c).notes) }
  var styleSaved by remember { mutableStateOf(false) }
+ var repayTarget by remember { mutableStateOf<MoneyEntry?>(null) }
+ var repayAmount by remember { mutableStateOf("") }
  var title by remember { mutableStateOf("") }; var time by remember { mutableStateOf("08:00") }
  var person by remember { mutableStateOf("") }; var amount by remember { mutableStateOf("") }
  var direction by remember { mutableStateOf("എനിക്ക് കിട്ടാനുള്ളത്") }; var due by remember { mutableStateOf("") }
@@ -163,9 +169,15 @@ private fun PersonalManagerScreen(c:Context) {
       Text("വരുമാനവും ചെലവും ചേർക്കുന്നതനുസരിച്ചുള്ള കണക്കാണ്; ബാങ്ക് ബാലൻസ് സ്വയം ലഭിക്കുന്നതല്ല.",style=MaterialTheme.typography.bodySmall)
      } }
      LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)){items(money,key={it.id}){m->
-      Card(Modifier.fillMaxWidth()){Row(Modifier.fillMaxWidth().padding(10.dp),horizontalArrangement=Arrangement.SpaceBetween){
-       Column(Modifier.weight(1f)){Text(m.person);Text(m.direction+" · "+fmt.format(m.amount),style=MaterialTheme.typography.bodySmall);if(m.dueDate.isNotBlank())Text("തീയതി: "+m.dueDate,style=MaterialTheme.typography.bodySmall)}
-       TextButton(onClick={PersonalStore.removeMoney(c,m);money=PersonalStore.money(c)}){Text("നീക്കുക")}
+      Card(Modifier.fillMaxWidth()){Column(Modifier.fillMaxWidth().padding(10.dp)){
+       Text(m.person,style=MaterialTheme.typography.titleSmall)
+       Text(m.direction+" · ആകെ "+fmt.format(m.amount),style=MaterialTheme.typography.bodySmall)
+       if(m.direction=="എനിക്ക് കിട്ടാനുള്ളത്" || m.direction=="ഞാൻ കൊടുക്കാനുള്ളത്") {
+        Text("തിരിച്ചടച്ചത്: "+fmt.format(m.paidAmount)+" · ബാക്കി: "+fmt.format(m.remaining),style=MaterialTheme.typography.bodySmall)
+        if(m.remaining>0) TextButton(onClick={repayTarget=m;repayAmount=""}){Text("തിരിച്ചടവ് രേഖപ്പെടുത്തുക")}
+       }
+       if(m.dueDate.isNotBlank()) Text("തീയതി: "+m.dueDate,style=MaterialTheme.typography.bodySmall)
+       TextButton(onClick={PersonalStore.removeMoney(c,m);money=PersonalStore.money(c)}){Text("റെക്കോർഡ് നീക്കുക")}
       }}
      }}
     } else if(tab==2) {
@@ -185,7 +197,8 @@ private fun PersonalManagerScreen(c:Context) {
      Text("Saved items",style=MaterialTheme.typography.titleMedium)
      LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)){items(tasks,key={it.id}){t->
       Card(Modifier.fillMaxWidth()){Row(Modifier.fillMaxWidth().padding(10.dp),horizontalArrangement=Arrangement.SpaceBetween){
-       Column(Modifier.weight(1f)){Text(t.title);Text(t.category,style=MaterialTheme.typography.bodySmall)}
+       Column(Modifier.weight(1f)){Text(t.title);Text(t.category+" · "+if(t.done) "പൂർത്തിയായി" else "ബാക്കി",style=MaterialTheme.typography.bodySmall)}
+       Checkbox(checked=t.done,onCheckedChange={done->PersonalStore.saveTask(c,t.copy(done=done));tasks=PersonalStore.tasks(c)})
        TextButton(onClick={PersonalStore.removeTask(c,t);tasks=PersonalStore.tasks(c)}){Text("നീക്കുക")}
       }}
      }}
@@ -199,6 +212,15 @@ private fun PersonalManagerScreen(c:Context) {
      Button(onClick={PersonalStore.saveStyle(c,StyleProfile(faceShape.trim(),hairType.trim(),clothingStyle.trim(),styleNotes.trim()));styleSaved=true}){Text("Style Profile സേവ് ചെയ്യുക")}
      if(styleSaved) Text("നിന്റെ Style Profile ഫോണിൽ സേവ് ചെയ്തു.",color=MaterialTheme.colorScheme.primary)
      Text("ഈ വിവരങ്ങൾ ഈ ഫോണിൽ മാത്രം സൂക്ഷിക്കും.",style=MaterialTheme.typography.bodySmall)
+    }
+    if(repayTarget!=null) {
+     AlertDialog(
+      onDismissRequest={repayTarget=null},
+      title={Text("തിരിച്ചടവ് രേഖപ്പെടുത്തുക")},
+      text={Column { Text(repayTarget!!.person+" · ബാക്കി "+fmt.format(repayTarget!!.remaining)); OutlinedTextField(repayAmount,{repayAmount=it},label={Text("ഇപ്പോൾ അടച്ച തുക (₹)")}) }},
+      confirmButton={TextButton(onClick={ val target=repayTarget; val paid=repayAmount.toDoubleOrNull(); if(target!=null && paid!=null && paid>0 && paid<=target.remaining) { PersonalStore.updateMoney(c,target.copy(paidAmount=target.paidAmount+paid)); money=PersonalStore.money(c); repayTarget=null } },enabled=(repayAmount.toDoubleOrNull()?:0.0)>0 && (repayAmount.toDoubleOrNull()?:0.0)<=(repayTarget?.remaining?:0.0)){Text("സേവ് ചെയ്യുക")}},
+      dismissButton={TextButton(onClick={repayTarget=null}){Text("റദ്ദാക്കുക")}}
+     )
     }
    }
   }
