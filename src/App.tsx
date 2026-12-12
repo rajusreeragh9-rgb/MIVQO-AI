@@ -312,13 +312,10 @@ export default function App() {
         void send(undefined, transcript.trim());
       }
     };
-    rec.onerror = (event: any) => {
+    rec.onerror = () => {
       setListening(false);
-      const fatal = event?.error === "not-allowed" || event?.error === "service-not-allowed" || event?.error === "network";
-      if (fatal && voiceModeRef.current) {
-        setNotice("Voice input-ന് microphone permission അല്ലെങ്കിൽ network ലഭ്യമല്ല. Chrome permission പരിശോധിക്കുക.");
-        voiceModeRef.current = false;
-        setVoiceMode(false);
+      if (voiceModeRef.current) {
+        setNotice("Voice input തടസ്സപ്പെട്ടു. Microphone permission, internet connection എന്നിവ പരിശോധിക്കുക.");
       }
     };
     rec.onend = () => {
