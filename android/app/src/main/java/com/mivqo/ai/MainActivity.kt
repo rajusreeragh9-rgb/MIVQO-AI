@@ -17,13 +17,18 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -111,173 +116,277 @@ class MainActivity : ComponentActivity() {
                 onDispose { runCatching { manager.unregisterNetworkCallback(callback) } }
             }
 
+            val chatListState = rememberLazyListState()
+            var showModelPanel by remember { mutableStateOf(false) }
+            var menuExpanded by remember { mutableStateOf(false) }
+
+            LaunchedEffect(messages.size, busy) {
+                if (messages.isNotEmpty()) {
+                    chatListState.animateScrollToItem(messages.lastIndex)
+                }
+            }
+
+            val sendMessage: () -> Unit = {
+                val question = draft.trim()
+                if (question.isNotBlank() && !busy) {
+                    draft = ""
+                    messages.add(ChatMessage(true, question))
+                    persist(messages, prefs)
+                    busy = true
+                    lifecycleScope.launch {
+                        try {
+                            val response = try {
+                                LocalCommandHandler.handle(this@MainActivity, question) ?: if (modelReady && localModel.isReady) {
+                                    localModel.generate(question).ifBlank {
+                                        "Offline AI-യ്ക്ക് മറുപടി സൃഷ്ടിക്കാനായില്ല. വീണ്ടും ചോദിക്കൂ."
+                                    }
+                                } else {
+                                    "Offline AI ഇപ്പോൾ തയ്യാറല്ല. Model status പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കൂ."
+                                }
+                            } catch (error: Exception) {
+                                "മറുപടി തയ്യാറാക്കുമ്പോൾ പിശക്: ${error.message ?: error.javaClass.simpleName}"
+                            }
+                            messages.add(ChatMessage(false, response))
+                            persist(messages, prefs)
+                            if (voiceReplyEnabled && offlineMalayalamVoiceReady) {
+                                ttsEngine.value?.speak(response, TextToSpeech.QUEUE_FLUSH, null, "mivqo_reply")
+                            }
+                        } finally {
+                            busy = false
+                        }
+                    }
+                }
+            }
+
             MaterialTheme(colorScheme = darkColorScheme(
-                primary = Color(0xFF9BE7B0),
-                background = Color(0xFF0D1310),
-                surface = Color(0xFF142019)
+                primary = Color(0xFFE5E5E5),
+                background = Color(0xFF212121),
+                surface = Color(0xFF2F2F2F),
+                onSurface = Color(0xFFECECEC)
             )) {
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    Column(Modifier.fillMaxSize().padding(16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Surface(Modifier.fillMaxSize(), color = Color(0xFF212121)) {
+                    Column(Modifier.fillMaxSize()) {
+                        // ChatGPT-inspired compact top bar.
+                        Row(
+                            modifier = Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Column(Modifier.weight(1f)) {
-                                Text("MIVQO AI", style = MaterialTheme.typography.titleLarge, color = Color(0xFFB9F4C8))
-                                Text(if (modelReady) (if (online) "LOCAL AI READY • INTERNET AVAILABLE" else "OFFLINE AI READY • NO INTERNET") else if (modelStatus.state == ModelDownloadManager.Status.State.COMPLETE) "MODEL DOWNLOADED • LOADING / RETRY AVAILABLE" else if (online) "INTERNET CONNECTED • ONLINE AI NOT CONFIGURED" else "OFFLINE • DOWNLOAD LOCAL MODEL", style = MaterialTheme.typography.labelSmall, color = if (modelReady) Color(0xFF8BD6A2) else Color(0xFFFFC078))
-                            }
-                            Button(onClick = { startActivity(Intent(this@MainActivity, PersonalManagerActivity::class.java)) }) {
-                                Text("Personal Manager")
-                            }
-                        }
-                        Spacer(Modifier.height(12.dp))
-                        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF18251D))) {
-                            Text(
-                                if (modelReady && !online) "ഇന്റർനെറ്റ് ഇല്ലെങ്കിലും Offline AI ഉപയോഗിച്ച് മറുപടി ലഭിക്കും." else if (modelReady && online) "ഇന്റർനെറ്റ് ലഭ്യമാണ്. ഇപ്പോൾ Local AI ഉപയോഗിച്ച് മറുപടി നൽകുന്നു; Cloud AI connection ഇനിയും ചേർത്തിട്ടില്ല." else if (online) "ഇന്റർനെറ്റ് ലഭ്യമാണ്. Offline Model ലോഡ് ചെയ്താൽ നെറ്റ് ഇല്ലാതെയും ചാറ്റ് തുടരാം. Cloud AI connection ഇനിയും ചേർത്തിട്ടില്ല." else "ഇന്റർനെറ്റ് ഇല്ല. Offline Model ഡൗൺലോഡ് ചെയ്ത് ലോഡ് ചെയ്താൽ മാത്രമേ AI മറുപടി ലഭിക്കൂ.",
-                                modifier = Modifier.padding(12.dp),
-                                color = Color(0xFFD4E5D8),
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
-                        Spacer(Modifier.height(10.dp))
-                        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF18251D))) {
-                            Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                                Text("Offline AI Model", color = Color(0xFFB9F4C8), style = MaterialTheme.typography.titleSmall)
-                                Spacer(Modifier.height(4.dp))
+                                Text("MIVQO AI", color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                                 Text(
-                                    when (modelStatus.state) {
-                                        ModelDownloadManager.Status.State.NOT_DOWNLOADED -> "Qwen 1.5B • ഏകദേശം 1.12 GB • Wi-Fi അല്ലെങ്കിൽ Mobile Data വഴി ഡൗൺലോഡ് ചെയ്യാം."
-                                        ModelDownloadManager.Status.State.QUEUED -> "ഡൗൺലോഡ് ക്യൂവിലാണ്. ഇന്റർനെറ്റ് കണക്ഷൻ ലഭിക്കുമ്പോൾ തുടങ്ങും."
-                                        ModelDownloadManager.Status.State.DOWNLOADING -> "ഡൗൺലോഡ് നടക്കുന്നു: ${modelStatus.progressPercent}%"
-                                        ModelDownloadManager.Status.State.PAUSED -> "ഡൗൺലോഡ് താൽക്കാലികമായി നിർത്തിയിരിക്കുന്നു."
-                                        ModelDownloadManager.Status.State.COMPLETE -> "Model ഫയൽ ഡൗൺലോഡ് പൂർത്തിയായി. Load Offline AI അമർത്തി പ്രവർത്തിപ്പിക്കുക."
-                                        ModelDownloadManager.Status.State.FAILED -> "ഡൗൺലോഡ് പരാജയപ്പെട്ടു. വീണ്ടും ശ്രമിക്കാം."
+                                    when {
+                                        modelReady -> if (online) "Offline model ready • Internet available" else "Offline model ready"
+                                        modelLoading -> "Loading offline model…"
+                                        modelStatus.state == ModelDownloadManager.Status.State.COMPLETE -> "Model downloaded • not loaded"
+                                        else -> "Offline model not ready"
                                     },
-                                    color = Color(0xFFD4E5D8), style = MaterialTheme.typography.bodySmall
+                                    color = if (modelReady) Color(0xFF9BE7B0) else Color(0xFFFFC078),
+                                    style = MaterialTheme.typography.labelSmall
                                 )
-                                if (modelStatus.state == ModelDownloadManager.Status.State.DOWNLOADING ||
-                                    modelStatus.state == ModelDownloadManager.Status.State.QUEUED ||
-                                    modelStatus.state == ModelDownloadManager.Status.State.PAUSED) {
-                                    Spacer(Modifier.height(8.dp))
-                                    LinearProgressIndicator(
-                                        progress = { modelStatus.progressPercent / 100f },
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
+                            }
+                            IconButton(onClick = { showModelPanel = !showModelPanel }) {
+                                Icon(Icons.Default.Settings, contentDescription = "Model settings", tint = Color.White)
+                            }
+                            Box {
+                                IconButton(onClick = { menuExpanded = true }) {
+                                    Icon(Icons.Default.MoreVert, contentDescription = "More", tint = Color.White)
                                 }
-                                Spacer(Modifier.height(8.dp))
-                                Button(
-                                    onClick = {
-                                        modelManager.startDownload()
-                                        modelStatus = modelManager.currentStatus()
-                                    },
-                                    enabled = online && modelStatus.state !in listOf(
-                                        ModelDownloadManager.Status.State.QUEUED,
-                                        ModelDownloadManager.Status.State.DOWNLOADING,
-                                        ModelDownloadManager.Status.State.COMPLETE
-                                    )
-                                ) {
-                                    Text(if (modelStatus.state == ModelDownloadManager.Status.State.COMPLETE) "Model Downloaded" else "Download Model (Wi-Fi / Mobile Data)")
-                                }
-                                if (modelStatus.state == ModelDownloadManager.Status.State.COMPLETE && !modelReady) {
-                                    Spacer(Modifier.height(6.dp))
-                                    Text(
-                                        if (modelLoading) "Offline AI ലോഡ് ചെയ്യുന്നു…" else "Offline AI ലോഡ് ആയില്ലെങ്കിൽ വീണ്ടും ശ്രമിക്കാം.",
-                                        color = Color(0xFFFFC078),
-                                        style = MaterialTheme.typography.labelSmall
-                                    )
-                                    OutlinedButton(
-                                        enabled = !modelLoading,
+                                DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                                    DropdownMenuItem(
+                                        text = { Text("Personal Manager") },
+                                        leadingIcon = { Icon(Icons.Default.AccountCircle, contentDescription = null) },
                                         onClick = {
-                                            modelLoading = true
-                                            lifecycleScope.launch {
-                                                val loaded = runCatching { localModel.load(modelManager.modelFile().absolutePath) }.getOrDefault(false)
-                                                modelReady = loaded
-                                                modelLoading = false
-                                            }
+                                            menuExpanded = false
+                                            startActivity(Intent(this@MainActivity, PersonalManagerActivity::class.java))
                                         }
-                                    ) { Text(if (modelLoading) "Loading…" else "Retry Load Offline AI") }
-                                }
-                                if (modelReady) {
-                                    Text("Offline AI is loaded in memory.", color = Color(0xFF9BE7B0), style = MaterialTheme.typography.labelSmall)
-                                }
-                            }
-                        }
-                        Spacer(Modifier.height(10.dp))
-                        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            items(messages) { msg ->
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = if (msg.fromUser) Arrangement.End else Arrangement.Start) {
-                                    Surface(
-                                        color = if (msg.fromUser) Color(0xFF245B38) else Color(0xFF1B2921),
-                                        shape = RoundedCornerShape(16.dp),
-                                        modifier = Modifier.widthIn(max = 310.dp)
-                                    ) { Text(msg.text, modifier = Modifier.padding(12.dp), color = Color.White) }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(if (voiceReplyEnabled) "Voice reply: On" else "Voice reply: Off") },
+                                        onClick = { voiceReplyEnabled = !voiceReplyEnabled; menuExpanded = false }
+                                    )
                                 }
                             }
                         }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            OutlinedTextField(
-                                value = draft, onValueChange = { draft = it },
-                                modifier = Modifier.weight(1f),
-                                placeholder = { Text("മലയാളത്തിലോ Manglish-ലോ ചോദിക്കൂ…") },
-                                maxLines = 4
-                            )
-                            Spacer(Modifier.width(4.dp))
-                            IconButton(
-                                enabled = !busy,
-                                onClick = {
-                                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ml-IN")
-                                        putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
-                                        putExtra(RecognizerIntent.EXTRA_PROMPT, "മലയാളത്തിൽ സംസാരിക്കൂ")
+
+                        if (showModelPanel) {
+                            Card(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                                colors = CardDefaults.cardColors(containerColor = Color(0xFF303030))
+                            ) {
+                                Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                                    Text("Offline AI Model", color = Color.White, fontWeight = FontWeight.SemiBold)
+                                    Text(
+                                        when (modelStatus.state) {
+                                            ModelDownloadManager.Status.State.NOT_DOWNLOADED -> "Qwen 2.5 1.5B • ഏകദേശം 1.12 GB"
+                                            ModelDownloadManager.Status.State.QUEUED -> "ഡൗൺലോഡ് ക്യൂവിലാണ്"
+                                            ModelDownloadManager.Status.State.DOWNLOADING -> "ഡൗൺലോഡ്: ${modelStatus.progressPercent}%"
+                                            ModelDownloadManager.Status.State.PAUSED -> "ഡൗൺലോഡ് താൽക്കാലികമായി നിർത്തി"
+                                            ModelDownloadManager.Status.State.COMPLETE -> if (modelReady) "മോഡൽ ലോഡ് ചെയ്തിട്ടുണ്ട്" else "ഡൗൺലോഡ് പൂർത്തിയായി"
+                                            ModelDownloadManager.Status.State.FAILED -> "ഡൗൺലോഡ് പരാജയപ്പെട്ടു"
+                                        },
+                                        color = Color(0xFFCCCCCC),
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                    if (modelStatus.state == ModelDownloadManager.Status.State.DOWNLOADING ||
+                                        modelStatus.state == ModelDownloadManager.Status.State.QUEUED ||
+                                        modelStatus.state == ModelDownloadManager.Status.State.PAUSED) {
+                                        LinearProgressIndicator(
+                                            progress = { modelStatus.progressPercent / 100f },
+                                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                                        )
                                     }
-                                    runCatching { voiceLauncher.launch(intent) }
-                                }
-                            ) { Icon(Icons.Default.Mic, contentDescription = "Speak", tint = Color(0xFF9BE7B0)) }
-                            Spacer(Modifier.width(4.dp))
-                            IconButton(
-                                enabled = draft.isNotBlank() && !busy,
-                                onClick = {
-                                    val question = draft.trim()
-                                    draft = ""
-                                    messages.add(ChatMessage(true, question))
-                                    persist(messages, prefs)
-                                    busy = true
-                                    lifecycleScope.launch {
-                                        try {
-                                            val response = runCatching {
-                                                LocalCommandHandler.handle(this@MainActivity, question) ?: if (modelReady && localModel.isReady) {
-                                                    localModel.generate(question).ifBlank {
-                                                        "Offline AI ശൂന്യമായ മറുപടിയാണ് നൽകിയത്. ചോദ്യം കുറച്ച് മാറ്റി വീണ്ടും അയക്കൂ."
-                                                    }
-                                                } else if (online) {
-                                                    "Offline AI ഇപ്പോൾ ലോഡ് ചെയ്തിട്ടില്ല. Model status വീണ്ടും പരിശോധിച്ച് ആപ്പ് തുറക്കുക."
-                                                } else {
-                                                    "Offline AI Model ലോഡ് ചെയ്തിട്ടില്ല. ഇന്റർനെറ്റ് കണക്റ്റ് ചെയ്ത് മോഡൽ ലോഡ് ചെയ്യുക."
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        if (modelStatus.state != ModelDownloadManager.Status.State.COMPLETE) {
+                                            TextButton(
+                                                enabled = online && modelStatus.state !in listOf(
+                                                    ModelDownloadManager.Status.State.QUEUED,
+                                                    ModelDownloadManager.Status.State.DOWNLOADING
+                                                ),
+                                                onClick = {
+                                                    modelManager.startDownload()
+                                                    modelStatus = modelManager.currentStatus()
                                                 }
-                                            }.getOrElse { error ->
-                                                "AI മറുപടി തയ്യാറാക്കുമ്പോൾ പിശക് സംഭവിച്ചു: " + (error.message ?: error.javaClass.simpleName) +
-                                                    ". ആപ്പ് അടച്ച് വീണ്ടും തുറന്ന് ശ്രമിക്കൂ."
+                                            ) { Text("Download model") }
+                                        }
+                                        if (modelStatus.state == ModelDownloadManager.Status.State.COMPLETE && !modelReady) {
+                                            TextButton(
+                                                enabled = !modelLoading,
+                                                onClick = {
+                                                    modelLoading = true
+                                                    lifecycleScope.launch {
+                                                        val loaded = runCatching {
+                                                            localModel.load(modelManager.modelFile().absolutePath)
+                                                        }.getOrDefault(false)
+                                                        modelReady = loaded
+                                                        modelLoading = false
+                                                    }
+                                                }
+                                            ) { Text(if (modelLoading) "Loading…" else "Load offline AI") }
+                                        }
+                                        Spacer(Modifier.weight(1f))
+                                        TextButton(onClick = { showModelPanel = false }) { Text("Close") }
+                                    }
+                                }
+                            }
+                        }
+
+                        LazyColumn(
+                            state = chatListState,
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 18.dp),
+                            verticalArrangement = Arrangement.spacedBy(18.dp)
+                        ) {
+                            items(messages) { msg ->
+                                if (msg.fromUser) {
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                        Surface(
+                                            color = Color(0xFF303030),
+                                            shape = RoundedCornerShape(22.dp),
+                                            modifier = Modifier.widthIn(max = 310.dp)
+                                        ) {
+                                            Text(msg.text, modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), color = Color.White)
+                                        }
+                                    }
+                                } else {
+                                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                                        Surface(
+                                            color = Color(0xFF10A37F),
+                                            shape = RoundedCornerShape(50),
+                                            modifier = Modifier.size(28.dp)
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Text("M", color = Color.White, fontWeight = FontWeight.Bold)
                                             }
-                                            messages.add(ChatMessage(false, response))
-                                            persist(messages, prefs)
-                                            if (voiceReplyEnabled && offlineMalayalamVoiceReady) {
-                                                ttsEngine.value?.speak(response, TextToSpeech.QUEUE_FLUSH, null, "mivqo_reply")
-                                            }
-                                        } finally {
-                                            busy = false
+                                        }
+                                        Spacer(Modifier.width(10.dp))
+                                        Text(
+                                            msg.text,
+                                            modifier = Modifier.weight(1f).padding(top = 3.dp),
+                                            color = Color(0xFFECECEC),
+                                            style = MaterialTheme.typography.bodyLarge
+                                        )
+                                    }
+                                }
+                            }
+                            if (busy) {
+                                item {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(18.dp),
+                                            color = Color(0xFF10A37F),
+                                            strokeWidth = 2.dp
+                                        )
+                                        Spacer(Modifier.width(10.dp))
+                                        Text("MIVQO AI മറുപടി തയ്യാറാക്കുന്നു…", color = Color(0xFFBDBDBD), style = MaterialTheme.typography.bodySmall)
+                                    }
+                                }
+                            }
+                        }
+
+                        // Rounded ChatGPT-style message composer.
+                        Surface(
+                            color = Color(0xFF303030),
+                            shape = RoundedCornerShape(28.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                OutlinedTextField(
+                                    value = draft,
+                                    onValueChange = { draft = it },
+                                    modifier = Modifier.weight(1f),
+                                    placeholder = { Text("Message MIVQO AI", color = Color(0xFFAAAAAA)) },
+                                    maxLines = 5,
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedBorderColor = Color.Transparent,
+                                        unfocusedBorderColor = Color.Transparent,
+                                        focusedTextColor = Color.White,
+                                        unfocusedTextColor = Color.White,
+                                        cursorColor = Color(0xFF10A37F),
+                                        focusedContainerColor = Color.Transparent,
+                                        unfocusedContainerColor = Color.Transparent
+                                    )
+                                )
+                                IconButton(
+                                    enabled = !busy,
+                                    onClick = {
+                                        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                                            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                                            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ml-IN")
+                                            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+                                            putExtra(RecognizerIntent.EXTRA_PROMPT, "മലയാളത്തിൽ സംസാരിക്കൂ")
+                                        }
+                                        runCatching { voiceLauncher.launch(intent) }
+                                    }
+                                ) {
+                                    Icon(Icons.Default.Mic, contentDescription = "Speak", tint = Color(0xFFDDDDDD))
+                                }
+                                IconButton(
+                                    enabled = draft.isNotBlank() && !busy,
+                                    onClick = sendMessage,
+                                    modifier = Modifier.size(42.dp)
+                                ) {
+                                    Surface(
+                                        color = if (draft.isNotBlank() && !busy) Color(0xFF10A37F) else Color(0xFF555555),
+                                        shape = RoundedCornerShape(50),
+                                        modifier = Modifier.size(38.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(Icons.Default.Send, contentDescription = "Send", tint = Color.White)
                                         }
                                     }
                                 }
-                            ) { Icon(Icons.Default.Send, contentDescription = "Send", tint = Color(0xFF9BE7B0)) }
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text("മലയാളം ശബ്ദ മറുപടി", color = Color(0xFFD4E5D8), style = MaterialTheme.typography.bodySmall)
-                                Text(if (offlineMalayalamVoiceReady) "Offline Malayalam voice ലഭ്യമാണ്" else "ഫോണിൽ offline Malayalam voice install ചെയ്താൽ ലഭിക്കും", color = Color.Gray, style = MaterialTheme.typography.labelSmall)
                             }
-                            Switch(checked = voiceReplyEnabled, onCheckedChange = { voiceReplyEnabled = it })
                         }
-                        Text("Mic input Android speech service ഉപയോഗിക്കുന്നു. Offline Malayalam recognition ഫോണിൽ ലഭ്യമായ language pack അനുസരിച്ചിരിക്കും.", color = Color.Gray, style = MaterialTheme.typography.labelSmall)
-                        Spacer(Modifier.height(6.dp))
-                        Text("Chat history ഈ ഫോണിൽ സൂക്ഷിക്കുന്നു • Free-only പദ്ധതി", color = Color.Gray, style = MaterialTheme.typography.labelSmall)
+                        Text(
+                            "MIVQO AI പിശകുകൾ വരാം. പ്രധാനപ്പെട്ട വിവരങ്ങൾ പരിശോധിക്കുക.",
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                            color = Color(0xFF888888),
+                            style = MaterialTheme.typography.labelSmall,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
                     }
                 }
             }
