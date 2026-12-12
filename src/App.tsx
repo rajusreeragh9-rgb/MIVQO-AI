@@ -101,37 +101,56 @@ export default function App() {
       setNotice("AI കണക്ഷൻ തയ്യാറായിട്ടില്ല. പേജ് refresh ചെയ്ത് വീണ്ടും ശ്രമിക്കുക.");
       return;
     }
-    if (attachment) {
-      setNotice("ഇപ്പോൾ text chat മാത്രമാണ് AI വിശകലനം ചെയ്യുന്നത്. Attachment private storage-ൽ മാത്രം save ചെയ്യാം; അതിന്റെ ഉള്ളടക്കം AI-ക്ക് ഇനിയും വായിക്കാനാവില്ല.");
+
+    const fileToUpload = attachment;
+    if (fileToUpload) {
+      setNotice("ഫയൽ സ്വകാര്യ storage-ൽ upload ചെയ്യുന്നു; AI ഇപ്പോൾ text മാത്രമാണ് വിശകലനം ചെയ്യുന്നത്.");
     }
     setBusy(true);
-    let conversationId = activeId;
-    if (!conversationId) conversationId = await newChat();
-    if (!conversationId) { setBusy(false); return; }
-
     const userMsg: Message = { id: uid(), role: "user", content: text || "ഫയൽ അറ്റാച്ച് ചെയ്തു" };
     setMessages(old => [...old, userMsg]);
     setDraft("");
-
-    if (attachment) {
-      const path = session.user.id + "/" + uid() + "-" + attachment.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-      const { error } = await supabase.storage.from("personal-files").upload(path, attachment);
-      if (error) setNotice("Upload failed: " + error.message);
-      else setNotice("ഫയൽ സ്വകാര്യ storage-ൽ save ചെയ്തു; അതിന്റെ ഉള്ളടക്കം ഇപ്പോൾ AI വായിക്കുന്നില്ല.");
-    }
     setAttachment(null);
-    await saveMessage(conversationId, "user", userMsg.content);
+
+    const history = messages
+      .filter(m => m.id !== "welcome")
+      .slice(-8)
+      .map(m => ({ role: m.role, content: m.content }));
+
+    let conversationId = activeId;
+    let conversationPromise: Promise<string> | null = null;
+    const requestStarted = performance.now();
 
     try {
-      const history = messages
-        .filter(m => m.id !== "welcome")
-        .slice(-8)
-        .map(m => ({ role: m.role, content: m.content }));
       const { data: authData } = await supabase.auth.getSession();
       const accessToken = authData.session?.access_token;
       if (!accessToken) throw new Error("Anonymous session expired. Refresh the page and try again.");
 
-      const response = await fetch("https://iuozfclcuzaurxghmfoc.supabase.co/functions/v1/mivqo-chat", {
+      // Start chat creation and file upload without holding up the AI request.
+      if (!conversationId) {
+        conversationPromise = supabase
+          .from("conversations")
+          .insert({ user_id: session.user.id, title: "പുതിയ സംഭാഷണം" })
+          .select("id,title,updated_at")
+          .single()
+          .then(({ data, error }) => {
+            if (error || !data) throw new Error(error?.message ?? "Chat create failed");
+            setChats(old => [data, ...old.filter(chat => chat.id !== data.id)]);
+            setActiveId(data.id);
+            return data.id as string;
+          });
+      }
+
+      if (fileToUpload) {
+        const path = session.user.id + "/" + uid() + "-" + fileToUpload.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        void supabase.storage.from("personal-files").upload(path, fileToUpload).then(({ error }) => {
+          if (error) setNotice("Upload failed: " + error.message);
+          else setNotice("ഫയൽ സ്വകാര്യ storage-ൽ save ചെയ്തു; അതിന്റെ ഉള്ളടക്കം ഇപ്പോൾ AI വായിക്കുന്നില്ല.");
+        });
+      }
+
+      // Send to Gemini immediately; database writes happen alongside the AI request.
+      const responsePromise = fetch("https://iuozfclcuzaurxghmfoc.supabase.co/functions/v1/mivqo-chat", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -140,15 +159,22 @@ export default function App() {
         },
         body: JSON.stringify({ message: text || "I uploaded a file, but do not claim to read it.", history }),
       });
+
+      const response = await responsePromise;
+      console.info("[MIVQO AI] Response headers:", Math.round(performance.now() - requestStarted), "ms");
       if (!response.ok) {
         const failure = await response.json().catch(() => ({}));
         throw new Error(typeof failure?.error === "string" ? failure.error : `AI request failed (${response.status}).`);
       }
       if (!response.body) throw new Error("Streaming is not available in this browser. Refresh and try again.");
 
+      if (conversationPromise) conversationId = await conversationPromise;
+      if (conversationId) void saveMessage(conversationId, "user", userMsg.content);
+
       const botId = uid();
       let answer = "";
       let buffer = "";
+      let firstTokenLogged = false;
       const botMsg: Message = { id: botId, role: "assistant", content: "" };
       setMessages(old => [...old, botMsg]);
       const reader = response.body.getReader();
@@ -156,7 +182,7 @@ export default function App() {
 
       const consumeEvents = (chunk: string) => {
         buffer += chunk;
-        const lines = buffer.split("\n");
+        const lines = buffer.split("\\n");
         buffer = lines.pop() ?? "";
         for (const line of lines) {
           const trimmed = line.trim();
@@ -168,6 +194,10 @@ export default function App() {
             ?.map((part: { text?: string }) => typeof part.text === "string" ? part.text : "")
             .join("") ?? "";
           if (piece) {
+            if (!firstTokenLogged) {
+              firstTokenLogged = true;
+              console.info("[MIVQO AI] First text token:", Math.round(performance.now() - requestStarted), "ms");
+            }
             answer += piece;
             setMessages(old => old.map(m => m.id === botId ? { ...m, content: answer } : m));
           }
@@ -183,9 +213,13 @@ export default function App() {
       }
       consumeEvents(decoder.decode());
       if (!answer.trim()) throw new Error("AI returned an empty response. Please try again.");
-      await saveMessage(conversationId!, "assistant", answer.trim());
+      if (conversationId) await saveMessage(conversationId, "assistant", answer.trim());
       setNotice("Online AI connected · streaming response · free-tier quota only");
     } catch (err) {
+      if (!conversationId && conversationPromise) {
+        try { conversationId = await conversationPromise; } catch { /* chat creation error is reported below */ }
+      }
+      if (conversationId) void saveMessage(conversationId, "user", userMsg.content);
       const detail = err instanceof Error ? err.message : "Unknown error";
       const friendly = detail.includes("429") || detail.toLowerCase().includes("quota")
         ? "Free AI quota/rate limit കഴിഞ്ഞു. കുറച്ച് കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കൂ. Paid API സ്വമേധയാ ഉപയോഗിക്കില്ല."
@@ -195,7 +229,7 @@ export default function App() {
         const last = old[old.length - 1];
         return last?.role === "assistant" && !last.content ? [...old.slice(0, -1), { ...last, content: friendly }] : [...old, botMsg];
       });
-      await saveMessage(conversationId!, "assistant", friendly);
+      if (conversationId) void saveMessage(conversationId, "assistant", friendly);
       setNotice("Online AI request failed");
     } finally {
       setBusy(false);
