@@ -60,6 +60,10 @@ export function personalReply(question: string, data: PersonalData): string {
   const asksAssistantName = /(നിന്റെ|നിങ്ങളുടെ)\s*പേര്|നിന്റെ\s*പേരെന്താ|പേര്\s*എന്താ|n+i+n+t+e?\s+p+e+r+u\s+e+n+t+h+a|n+i+n+d+e?\s+p+e+r+u\s+e+n+t+h+a|n+i+n+t+t+e\s+p+e+r+u|ningalude\s+peru|what is your name|whats your name|who are you|your name/.test(normalized);
   if (asksAssistantName) return "എന്റെ പേര് JARVIS എന്നാണ്. ഞാൻ നിന്റെ വ്യക്തിഗത AI അസിസ്റ്റന്റാണ്.";
   if (/എന്റെ പേര് എന്താ|എന്റെ പേരെന്താ|ente peru entha|entte peru entha|what is my name|whats my name/.test(normalized)) return data.profile.name ? "നിന്റെ പേര് "+data.profile.name+" എന്നാണ്." : "നിന്റെ പേര് എനിക്ക് ഇതുവരെ അറിയില്ല. “എന്റെ പേര് Sreeragh” എന്ന് പറഞ്ഞാൽ ഞാൻ പ്രൊഫൈലിൽ സൂക്ഷിക്കാം.";
+  if (/എന്താണ് എനിക്ക് ഇഷ്ടം|എനിക്ക് എന്താണ് ഇഷ്ടം|what do i like|my interests|എന്റെ ഇഷ്ടങ്ങൾ/.test(normalized)) {
+    const likes = data.memories.filter(x => x.startsWith("ഇഷ്ടം:"));
+    return likes.length ? "നീ പറഞ്ഞ ഇഷ്ടങ്ങൾ: " + likes.map(x => x.slice(6)).join(", ") : "നിന്റെ ഇഷ്ടങ്ങൾ ഞാൻ ഇതുവരെ പഠിച്ചിട്ടില്ല. “എനിക്ക് pizza ഇഷ്ടമാണ്” എന്ന് പറഞ്ഞാൽ പഠിക്കാം.";
+  }
   if (/എന്നെപ്പറ്റി|എന്നെ കുറിച്ച്|എന്തൊക്കെ അറിയാം|what do you know about me/.test(q)) {
     const p = data.profile;
     return "ഇതുവരെ ഞാൻ പഠിച്ചിട്ടുള്ളത്:\n" +
@@ -70,7 +74,7 @@ export function personalReply(question: string, data: PersonalData): string {
       "സംഭാഷണങ്ങൾ: "+l.messagesSeen+" · ടൈപ്പ്: "+l.typedMessages+" · വോയ്സ്: "+l.voiceMessages+
       "\nഭാഷാ രീതി: മലയാളം "+l.malayalamMessages+", Manglish "+l.manglishMessages+", English "+l.englishMessages+
       "\nശരാശരി സന്ദേശ ദൈർഘ്യം: "+l.averageWords+" വാക്കുകൾ."+
-      (data.memories.length ? "\nനീ ചേർത്ത ഓർമ്മകൾ: "+data.memories.join("; ") : "");
+      (data.memories.length ? "\nനീ പഠിപ്പിച്ച വിവരങ്ങൾ: "+data.memories.join("; ") : "");
   }
   if (/എന്റെ ശൈലി|എന്റെ സംസാര|എന്റെ ഭാഷ|എങ്ങനെ സംസാരിക്കാറ്/.test(q)) return "നിന്റെ സന്ദേശങ്ങളിൽ നിന്ന് ഭാഷയും വാക്കുകളുടെ നീളവും ഞാൻ പ്രാദേശികമായി കണക്കാക്കുന്നുണ്ട്. ഇപ്പോൾ മലയാളം "+l.malayalamMessages+", Manglish "+l.manglishMessages+", English "+l.englishMessages+" സന്ദേശങ്ങളാണ് കണ്ടത്. ഇഷ്ടമുള്ള മറുപടി ശൈലി: "+(l.preferredReply==="unknown"?"ഇനിയും വ്യക്തമായിട്ടില്ല":l.preferredReply)+".";
   if (/കടം|തരാനുണ്ട്|കിട്ടാനുണ്ട്|വാങ്ങാനുണ്ട്/.test(q)) {
@@ -90,4 +94,21 @@ export function personalReply(question: string, data: PersonalData): string {
   if (/ചുരുക്കി|short ആയി|brief ആയി/.test(q)) return "ശരി. ഇനി മറുപടികൾ കഴിയുന്നത്ര ചുരുക്കി നൽകാം.";
   if (/വിശദമായി|detail ആയി|step by step/.test(q)) return "ശരി. ഇനി ആവശ്യമായിടത്ത് ഘട്ടംഘട്ടമായി വിശദീകരിക്കാം.";
   return "നീ പറഞ്ഞത് ഞാൻ ഈ ബ്രൗസറിൽ പഠനത്തിനായി സൂക്ഷിച്ചു. ഇപ്പോഴത്തെ എന്റെ Local Intelligence Engine-ന് ഈ ചോദ്യം ഉറപ്പോടെ ഉത്തരം നൽകാൻ കഴിയുന്നില്ല. തെറ്റായ വിവരം ഉണ്ടാക്കുന്നതിനുപകരം അത് തുറന്നുപറയുകയാണ്. നിന്റെ Profile & Memory-യിൽ കൂടുതൽ വിവരങ്ങൾ ചേർത്താൽ വ്യക്തിഗത സഹായം മെച്ചപ്പെടും.";
+}
+
+
+export function learnFromStatement(message: string): string | null {
+  const value = message.trim().replace(/[.!?]+$/g, "").trim();
+  const patterns = [
+    /^(?:enikku|എനിക്ക്)\s+(.+?)\s+(?:ishtam(?:aanu)?|ഇഷ്ടമാണ്|ഇഷ്ടം)$/i,
+    /^(?:i like|i love)\s+(.+)$/i,
+    /^(?:ente favourite|my favourite|എന്റെ ഇഷ്ടപ്പെട്ടത്)\s+(.+)$/i
+  ];
+  for (const pattern of patterns) {
+    const match = value.match(pattern);
+    if (match?.[1]) return "ഇഷ്ടം: " + match[1].trim();
+  }
+  const fact = value.match(/^(?:ormikkanam|ഓർമ്മിക്കണം|remember)\s*[:,-]?\s*(.+)$/i);
+  if (fact?.[1]) return "വിവരം: " + fact[1].trim();
+  return null;
 }
