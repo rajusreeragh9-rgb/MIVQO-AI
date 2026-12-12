@@ -68,6 +68,29 @@ object LocalCommandHandler {
             return "$taskText — $category ആയി ഫോണിൽ സേവ് ചെയ്തു."
         }
 
+        val paidTo = Regex("""^ഞാൻ\s+(.+?)\s+([\d,]+)\s*രൂപ\s+കൊടുത്തു$""").find(text)
+        if (paidTo != null) {
+            val person = paidTo.groupValues[1].trim()
+            val amount = paidTo.groupValues[2].replace(",", "").toDoubleOrNull() ?: return null
+            val entry = PersonalStore.money(context).firstOrNull { it.person.equals(person, true) && it.direction == "ഞാൻ കൊടുക്കാനുള്ളത്" && it.remaining >= amount }
+            if (entry != null && amount > 0) { PersonalStore.updateMoney(context, entry.copy(paidAmount=entry.paidAmount+amount)); return "$person-ന് ₹$amount തിരിച്ചടച്ചതായി രേഖപ്പെടുത്തി. ഇനി ബാക്കി ₹${entry.remaining-amount}." }
+            return "$person-ന്റെ പേരിൽ ഇത്രയും ബാക്കി കടം കണ്ടെത്താനായില്ല. Personal Manager-ൽ കണക്ക് പരിശോധിക്കൂ."
+        }
+        val receivedFrom = Regex("""^(.+?)\s+([\d,]+)\s*രൂപ\s+തന്നു$""").find(text)
+        if (receivedFrom != null) {
+            val person = receivedFrom.groupValues[1].trim()
+            val amount = receivedFrom.groupValues[2].replace(",", "").toDoubleOrNull() ?: return null
+            val entry = PersonalStore.money(context).firstOrNull { it.person.equals(person, true) && it.direction == "എനിക്ക് കിട്ടാനുള്ളത്" && it.remaining >= amount }
+            if (entry != null && amount > 0) { PersonalStore.updateMoney(context, entry.copy(paidAmount=entry.paidAmount+amount)); return "$person-ൽ നിന്ന് ₹$amount ലഭിച്ചതായി രേഖപ്പെടുത്തി. ഇനി കിട്ടാനുള്ളത് ₹${entry.remaining-amount}." }
+            return "$person-ന്റെ പേരിൽ ഇത്രയും കിട്ടാനുള്ള തുക കണ്ടെത്താനായില്ല. Personal Manager-ൽ കണക്ക് പരിശോധിക്കൂ."
+        }
+        val completedTask = Regex("""^(?:ടാസ്ക്|ചെയ്യേണ്ടത്)\s+(.+?)\s+(?:പൂർത്തിയായി|കഴിഞ്ഞു)$""").find(text)
+        if (completedTask != null) {
+            val title = completedTask.groupValues[1].trim()
+            val task = PersonalStore.tasks(context).firstOrNull { it.title.equals(title, true) && !it.done }
+            if (task != null) { PersonalStore.saveTask(context, task.copy(done=true)); return "ശരി. $title പൂർത്തിയായതായി സേവ് ചെയ്തു." }
+            return "ആ ടാസ്ക് കണ്ടെത്താനായില്ല. Tasks / Plans വിഭാഗത്തിൽ പരിശോധിക്കൂ."
+        }
         val styleQuestion = listOf("ഡ്രസ് സ്റ്റൈൽ", "എനിക്ക് ചേരുന്ന ഡ്രസ്", "എന്ത് ഡ്രസ്", "ഹെയർകട്ട്", "മുടി വെട്ട്", "ഹെയർ സ്റ്റൈൽ", "ഗ്രൂമിങ്", "grooming", "haircut", "outfit").any { lower.contains(it) }
         if (styleQuestion) {
             val profile = PersonalStore.style(context)
