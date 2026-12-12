@@ -25,9 +25,22 @@ import java.util.UUID
 
 data class LocalReminder(val id:String,val title:String,val hour:Int,val minute:Int)
 data class MoneyEntry(val id:String,val person:String,val amount:Double,val direction:String,val dueDate:String)
+data class PersonalTask(val id:String,val title:String,val category:String,val done:Boolean=false)
 
 object PersonalStore {
  private const val PREFS="mivqo_personal"
+ fun tasks(c:Context):List<PersonalTask> = runCatching {
+  val a=JSONArray(c.getSharedPreferences(PREFS,0).getString("tasks","[]"))
+  (0 until a.length()).map { val o=a.getJSONObject(it); PersonalTask(o.getString("id"),o.getString("title"),o.optString("category","Task"),o.optBoolean("done",false)) }
+ }.getOrDefault(emptyList())
+ fun saveTask(c:Context,t:PersonalTask) {
+  val a=JSONArray(); (tasks(c).filterNot{it.id==t.id}+t).forEach { a.put(JSONObject().put("id",it.id).put("title",it.title).put("category",it.category).put("done",it.done)) }
+  c.getSharedPreferences(PREFS,0).edit().putString("tasks",a.toString()).apply()
+ }
+ fun removeTask(c:Context,t:PersonalTask) {
+  val a=JSONArray(); tasks(c).filterNot{it.id==t.id}.forEach { a.put(JSONObject().put("id",it.id).put("title",it.title).put("category",it.category).put("done",it.done)) }
+  c.getSharedPreferences(PREFS,0).edit().putString("tasks",a.toString()).apply()
+ }
  fun reminders(c:Context):List<LocalReminder> = runCatching {
   val a=JSONArray(c.getSharedPreferences(PREFS,0).getString("reminders","[]"))
   (0 until a.length()).map { val o=a.getJSONObject(it); LocalReminder(o.getString("id"),o.getString("title"),o.getInt("hour"),o.getInt("minute")) }
@@ -86,6 +99,9 @@ class PersonalManagerActivity:ComponentActivity() {
 @Composable
 private fun PersonalManagerScreen(c:Context) {
  var tab by remember { mutableIntStateOf(0) }
+ var tasks by remember { mutableStateOf(PersonalStore.tasks(c)) }
+ var taskTitle by remember { mutableStateOf("") }
+ var taskCategory by remember { mutableStateOf("Task") }
  var reminders by remember { mutableStateOf(PersonalStore.reminders(c)) }
  var money by remember { mutableStateOf(PersonalStore.money(c)) }
  var title by remember { mutableStateOf("") }; var time by remember { mutableStateOf("08:00") }
@@ -98,6 +114,7 @@ private fun PersonalManagerScreen(c:Context) {
     TabRow(selectedTabIndex=tab) {
      Tab(tab==0,{tab=0},text={Text("Reminders")})
      Tab(tab==1,{tab=1},text={Text("Money")})
+     Tab(tab==2,{tab=2},text={Text("Tasks / Plans")})
     }
     Spacer(Modifier.height(12.dp))
     if(tab==0) {
@@ -115,7 +132,7 @@ private fun PersonalManagerScreen(c:Context) {
        TextButton(onClick={PersonalStore.removeReminder(c,r);reminders=PersonalStore.reminders(c)}){Text("നീക്കുക")}
       }}
      }}
-    } else {
+    } else if(tab==1) {
      Text("ആർക്കാണ് കൊടുക്കാനുള്ളത് / ആരാണ് തരാനുള്ളത്?",style=MaterialTheme.typography.titleMedium)
      OutlinedTextField(person,{person=it},label={Text("വ്യക്തിയുടെ പേര്")},modifier=Modifier.fillMaxWidth())
      OutlinedTextField(amount,{amount=it},label={Text("തുക (₹)")},modifier=Modifier.fillMaxWidth())
@@ -128,6 +145,27 @@ private fun PersonalManagerScreen(c:Context) {
       Card(Modifier.fillMaxWidth()){Row(Modifier.fillMaxWidth().padding(10.dp),horizontalArrangement=Arrangement.SpaceBetween){
        Column(Modifier.weight(1f)){Text(m.person);Text(m.direction+" · "+fmt.format(m.amount),style=MaterialTheme.typography.bodySmall);if(m.dueDate.isNotBlank())Text("തീയതി: "+m.dueDate,style=MaterialTheme.typography.bodySmall)}
        TextButton(onClick={PersonalStore.removeMoney(c,m);money=PersonalStore.money(c)}){Text("നീക്കുക")}
+      }}
+     }}
+    } else {
+     Text("ദിവസത്തെ Tasks / Plans",style=MaterialTheme.typography.titleMedium)
+     OutlinedTextField(taskTitle,{taskTitle=it},label={Text("എന്താണ് ചെയ്യേണ്ടത്?")},modifier=Modifier.fillMaxWidth())
+     Row {
+      FilterChip(taskCategory=="Task",{taskCategory="Task"},label={Text("Task")})
+      Spacer(Modifier.width(8.dp))
+      FilterChip(taskCategory=="Plan",{taskCategory="Plan"},label={Text("Plan")})
+      Spacer(Modifier.width(8.dp))
+      FilterChip(taskCategory=="Habit",{taskCategory="Habit"},label={Text("Habit")})
+     }
+     Button(onClick={
+      if(taskTitle.isNotBlank()){PersonalStore.saveTask(c,PersonalTask(UUID.randomUUID().toString(),taskTitle.trim(),taskCategory));tasks=PersonalStore.tasks(c);taskTitle=""}
+     },enabled=taskTitle.isNotBlank()){Text("Save Task / Plan")}
+     Spacer(Modifier.height(10.dp))
+     Text("Saved items",style=MaterialTheme.typography.titleMedium)
+     LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)){items(tasks,key={it.id}){t->
+      Card(Modifier.fillMaxWidth()){Row(Modifier.fillMaxWidth().padding(10.dp),horizontalArrangement=Arrangement.SpaceBetween){
+       Column(Modifier.weight(1f)){Text(t.title);Text(t.category,style=MaterialTheme.typography.bodySmall)}
+       TextButton(onClick={PersonalStore.removeTask(c,t);tasks=PersonalStore.tasks(c)}){Text("നീക്കുക")}
       }}
      }}
     }
