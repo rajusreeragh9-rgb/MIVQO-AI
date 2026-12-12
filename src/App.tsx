@@ -71,23 +71,26 @@ export default function App() {
     setMessages((data as Message[] | null) ?? []);
     setDrawer(false);
   }
-  async function newChat() {
-    if (!supabase || !session) { setActiveId(null); setMessages([welcome]); setDrawer(false); return; }
+  async function newChat(): Promise<string | null> {
+    if (!supabase || !session) { setActiveId(null); setMessages([welcome]); setDrawer(false); return null; }
     const { data, error } = await supabase.from("conversations").insert({ user_id: session.user.id, title: "പുതിയ സംഭാഷണം" }).select("id,title,updated_at").single();
-    if (error || !data) { setNotice(error?.message ?? "Chat create failed"); return; }
-    setChats(old => [data, ...old]); setActiveId(data.id); setMessages([]); setDrawer(false);
+    if (error || !data) { setNotice(error?.message ?? "Chat create failed"); return null; }
+    setChats(old => [data, ...old]); setActiveId(data.id); setMessages([]); setDrawer(false); return data.id;
   }
-  async function saveMessage(role: "user" | "assistant", content: string) {
-    if (!supabase || !session || !activeId) return;
-    await supabase.from("messages").insert({ conversation_id: activeId, user_id: session.user.id, role, content });
-    await supabase.from("conversations").update({ updated_at: new Date().toISOString(), title: role === "user" && messages.length === 0 ? content.slice(0, 48) : chats.find(c => c.id === activeId)?.title }).eq("id", activeId);
+  async function saveMessage(conversationId: string, role: "user" | "assistant", content: string) {
+    if (!supabase || !session) return;
+    const { error } = await supabase.from("messages").insert({ conversation_id: conversationId, user_id: session.user.id, role, content });
+    if (error) setNotice("Message save failed: " + error.message);
+    await supabase.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversationId);
     void loadChats();
   }
   async function send(e?: FormEvent) {
     e?.preventDefault(); const text = draft.trim(); if ((!text && !attachment) || busy) return;
-    if (!activeId && supabase && session) await newChat();
+    setBusy(true);
+    let conversationId = activeId;
+    if (!conversationId && supabase && session) conversationId = await newChat();
     const userMsg: Message = { id: uid(), role: "user", content: text || "ഫയൽ അറ്റാച്ച് ചെയ്തു" };
-    setMessages(old => [...old, userMsg]); setDraft(""); setBusy(true);
+    setMessages(old => [...old, userMsg]); setDraft("");
     if (attachment && supabase && session) {
       const path = session.user.id + "/" + uid() + "-" + attachment.name.replace(/[^a-zA-Z0-9._-]/g, "_");
       const { error } = await supabase.storage.from("personal-files").upload(path, attachment);
@@ -95,10 +98,10 @@ export default function App() {
       else setNotice("ഫയൽ സ്വകാര്യ storage-ൽ save ചെയ്തു. AI analysis connector ഇനിയും setup ചെയ്തിട്ടില്ല.");
     }
     setAttachment(null);
-    if (activeId) await saveMessage("user", userMsg.content);
+    if (conversationId) await saveMessage(conversationId, "user", userMsg.content);
     const answer = "നിങ്ങളുടെ സന്ദേശം ലഭിച്ചു. പക്ഷേ ഇപ്പോൾ AI model API ബന്ധിപ്പിച്ചിട്ടില്ലാത്തതിനാൽ മറുപടി generate ചെയ്യാൻ കഴിയില്ല. Free-tier provider-ന്റെ privacy, quota എന്നിവ പരിശോധിച്ച ശേഷം മാത്രമേ അത് connect ചെയ്യൂ. പണമടയ്ക്കുന്ന API സ്വമേധയാ ഉപയോഗിക്കില്ല.";
     const botMsg: Message = { id: uid(), role: "assistant", content: answer };
-    setMessages(old => [...old, botMsg]); if (activeId) await saveMessage("assistant", answer);
+    setMessages(old => [...old, botMsg]); if (conversationId) await saveMessage(conversationId, "assistant", answer);
     setBusy(false);
   }
   async function deleteChat(id: string) {
