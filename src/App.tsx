@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Archive, ArrowUp, Bell, Bot, Check, Moon, Plus, ShieldCheck, Sparkles, Sun, Trash2, Wallet } from "lucide-react";
-import { emptyLearning, extractUserName, learnFromMessage, learnFromStatement, personalReply } from "./local-ai";
+import { emptyLearning, extractUserName, isValidName, learnFromMessage, learnFromStatement, personalReply } from "./local-ai";
 type Msg={id:string;role:"user"|"assistant";content:string};
 type Reminder={id:string;title:string;when:string;done:boolean};
 type Debt={id:string;person:string;kind:"they_owe"|"i_owe";amount:number;paid:number;due:string};
@@ -11,7 +11,7 @@ const KEY="mivqo-ai-local-v2";
 const fresh:Data={messages:[{id:"welcome",role:"assistant",content:"നമസ്കാരം! ഞാൻ JARVIS ആണ്. മലയാളത്തിലും Manglish-ലും സംസാരിക്കാം. എന്താണ് ഇന്ന് ചെയ്യേണ്ടത്?"}],reminders:[],debts:[],entries:[],memories:[],profile:{name:"",style:"",budget:"",notes:""}};
 const uid=()=>crypto.randomUUID();
 const fmt=(n:number)=>"₹"+n.toLocaleString("en-IN");
-function load():Data{try{return {...fresh,...JSON.parse(localStorage.getItem(KEY)||"{}")};}catch{return fresh;}}
+function load():Data{try{const saved=JSON.parse(localStorage.getItem(KEY)||"{}");const restored={...fresh,...saved,profile:{...fresh.profile,...(saved.profile||{})}} as Data;if(!isValidName(restored.profile.name||""))restored.profile.name="";return restored;}catch{return fresh;}}
 export default function App(){
  const [data,setData]=useState<Data>(load);const [tab,setTab]=useState("chat");const [draft,setDraft]=useState("");const [busy,setBusy]=useState(false);const [dark,setDark]=useState(true);const [remTitle,setRemTitle]=useState("");const [remWhen,setRemWhen]=useState("");const [person,setPerson]=useState("");const [debtKind,setDebtKind]=useState<"they_owe"|"i_owe">("they_owe");const [debtAmount,setDebtAmount]=useState("");const [debtDue,setDebtDue]=useState("");const [entryKind,setEntryKind]=useState<"income"|"expense"|"saving">("expense");const [entryTitle,setEntryTitle]=useState("");const [entryAmount,setEntryAmount]=useState("");const [memory,setMemory]=useState("");const bottom=useRef<HTMLDivElement>(null);const scheduled=useRef(new Set<string>());
  useEffect(()=>{localStorage.setItem(KEY,JSON.stringify(data));},[data]);useEffect(()=>{bottom.current?.scrollIntoView({behavior:"smooth"});},[data.messages,busy]);useEffect(()=>{data.reminders.forEach(r=>{if(r.done||scheduled.current.has(r.id))return;const ms=new Date(r.when).getTime()-Date.now();if(ms>0&&ms<2147480000){scheduled.current.add(r.id);window.setTimeout(()=>notify(r.title),ms);}});},[data.reminders]);
