@@ -27,3 +27,18 @@ The initial schema is in `supabase/migrations/202612120001_initial_personal_ai_s
 
 ## Zero-cost limits
 Supabase Free currently includes 500 MB database, 1 GB file storage, 5 GB egress, and 500,000 Edge Function invocations; inactive free projects may pause after about a week. Quotas and provider policies can change. The app must stop rather than switch to paid usage when a free quota is exhausted.
+
+
+## Online AI setup (free-tier only)
+
+The web app calls the Supabase Edge Function `mivqo-chat`. The Gemini API key is intentionally kept on the Supabase server and must never be placed in Vite variables, Android source, or the public repository.
+
+1. Create a Gemini API key in Google AI Studio: https://aistudio.google.com/app/apikey
+2. In Supabase Dashboard, open Project Settings / Edge Functions / Secrets (or Edge Functions / Secrets).
+3. Add a secret named `GEMINI_API_KEY` and paste the key there. Do not commit the key or send it in chat.
+4. Keep the Google AI API project on the free tier. Do not enable paid billing for this MIVQO AI integration.
+5. Sign in to MIVQO AI and test a short Malayalam message.
+
+The Edge Function uses `gemini-3.8-flash`, requires a valid Supabase Auth JWT, and returns a clear error if the free quota is unavailable. It does not switch to a paid provider. Google's free-tier data-use terms should be reviewed before sending private or sensitive content.
+
+Important limitations: Android local inference still requires testing on the actual Realme X2 Pro. Uploaded documents/images are stored privately but are not yet parsed by the AI. Browser speech input/output depends on browser and device support. No online-to-offline automatic routing or Supabase history sync in the native Android app is complete yet.
