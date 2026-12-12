@@ -31,6 +31,20 @@ object LocalCommandHandler {
             return "ശരി. ദിവസവും %02d:%02d-ന് “%s” ഓർമ്മിപ്പിക്കാം. ഇത് ഫോണിൽ തന്നെ സേവ് ചെയ്തു.".format(hour, minute, title)
         }
 
+        val taskText = when {
+            text.startsWith("ടാസ്ക് ചേർക്കുക") -> text.removePrefix("ടാസ്ക് ചേർക്കുക").trim()
+            text.startsWith("ടാസ്ക്") -> text.removePrefix("ടാസ്ക്").trim()
+            text.startsWith("ചെയ്യേണ്ടത്") -> text.substringAfter("ചെയ്യേണ്ടത്").trimStart(' ', ':', '-')
+            text.startsWith("എന്റെ പ്ലാൻ") -> text.removePrefix("എന്റെ പ്ലാൻ").trim()
+            text.startsWith("പ്ലാൻ ചേർക്കുക") -> text.removePrefix("പ്ലാൻ ചേർക്കുക").trim()
+            else -> ""
+        }
+        if (taskText.isNotBlank()) {
+            val category = if (text.contains("പ്ലാൻ")) "Plan" else "Task"
+            PersonalStore.saveTask(context, PersonalTask(UUID.randomUUID().toString(), taskText, category))
+            return "$taskText — $category ആയി ഫോണിൽ സേവ് ചെയ്തു."
+        }
+
         val receivable = Regex("""^(.+?)\s+എനിക്ക്\s+([\d,]+)\s*രൂപ\s+തരാനുണ്ട്$""").find(text)
         if (receivable != null) {
             val person = receivable.groupValues[1].trim()
