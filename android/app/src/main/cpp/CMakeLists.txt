@@ -24,5 +24,5 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(llama_cpp)
 
 add_library(mivqo_llama SHARED native-lib.cpp)
-find_library(android-log log)
-target_link_libraries(mivqo_llama PRIVATE llama ${android-log})
+find_library(ANDROID_LOG_LIB log)
+target_link_libraries(mivqo_llama PRIVATE llama ${ANDROID_LOG_LIB})
