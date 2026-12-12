@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { Archive, ArrowUp, Bell, Bot, Check, Mic, Moon, Plus, ShieldCheck, Sparkles, Sun, Trash2, Volume2, Wallet } from "lucide-react";\nimport { emptyLearning, learnFromMessage, personalReply } from "./local-ai";
+import { Archive, ArrowUp, Bell, Bot, Check, Mic, Moon, Plus, ShieldCheck, Sparkles, Sun, Trash2, Volume2, Wallet } from "lucide-react";
+import { emptyLearning, learnFromMessage, personalReply } from "./local-ai";
 type Msg={id:string;role:"user"|"assistant";content:string};
 type Reminder={id:string;title:string;when:string;done:boolean};
 type Debt={id:string;person:string;kind:"they_owe"|"i_owe";amount:number;paid:number;due:string};
@@ -20,7 +21,8 @@ export default function App(){
  async function addReminder(e:FormEvent){e.preventDefault();if(!remTitle.trim()||!remWhen)return;if("Notification"in window&&Notification.permission==="default")await Notification.requestPermission();const item={id:uid(),title:remTitle.trim(),when:new Date(remWhen).toISOString(),done:false};setData(d=>({...d,reminders:[...d.reminders,item]}));setRemTitle("");setRemWhen("");}
  function addDebt(e:FormEvent){e.preventDefault();const n=Number(debtAmount);if(!person.trim()||n<=0)return;setData(d=>({...d,debts:[...d.debts,{id:uid(),person:person.trim(),kind:debtKind,amount:n,paid:0,due:debtDue}]}));setPerson("");setDebtAmount("");setDebtDue("");}
  function addEntry(e:FormEvent){e.preventDefault();const n=Number(entryAmount);if(!entryTitle.trim()||n<=0)return;setData(d=>({...d,entries:[...d.entries,{id:uid(),kind:entryKind,title:entryTitle.trim(),amount:n}]}));setEntryTitle("");setEntryAmount("");}
- function localReply(q:string){return personalReply(q,data);}\n async function send(e?:FormEvent){e?.preventDefault();const q=draft.trim();if(!q||busy)return;const learned=learnFromMessage(q,inputMode,data.learning);setInputMode("typed");setData(d=>({...d,learning:learned,messages:[...d.messages,{id:uid(),role:"user",content:q}]}));setDraft("");setBusy(true);try{const answer=localReply(q);setData(d=>({...d,messages:[...d.messages,{id:uid(),role:"assistant",content:answer}]}));}catch(err){setData(d=>({...d,messages:[...d.messages,{id:uid(),role:"assistant",content:"മറുപടി ലഭിച്ചില്ല: "+(err instanceof Error?err.message:"Error")}]}));}finally{setBusy(false);}}
+ function localReply(q:string){return personalReply(q,data)}
+ async function send(e?:FormEvent){e?.preventDefault();const q=draft.trim();if(!q||busy)return;const learned=learnFromMessage(q,inputMode,data.learning);setInputMode("typed");setData(d=>({...d,learning:learned,messages:[...d.messages,{id:uid(),role:"user",content:q}]}));setDraft("");setBusy(true);try{const answer=localReply(q);setData(d=>({...d,messages:[...d.messages,{id:uid(),role:"assistant",content:answer}]}));}catch(err){setData(d=>({...d,messages:[...d.messages,{id:uid(),role:"assistant",content:"മറുപടി ലഭിച്ചില്ല: "+(err instanceof Error?err.message:"Error")}]}));}finally{setBusy(false);}}
  function voice(){const W=window as any;const R=W.SpeechRecognition||W.webkitSpeechRecognition;if(!R){alert("ഈ browser voice input പിന്തുണയ്ക്കുന്നില്ല.");return;}const r=new R();r.lang="ml-IN";r.onresult=(e:any)=>{setInputMode("voice");setDraft(Array.from(e.results as any).map((x:any)=>x[0].transcript).join(""));};r.start();}
  function speak(t:string){if(!("speechSynthesis"in window))return;const u=new SpeechSynthesisUtterance(t);u.lang="ml-IN";u.rate=.92;speechSynthesis.cancel();speechSynthesis.speak(u);}
  const nav=[{id:"chat",label:"AI Chat",icon:Bot},{id:"planner",label:"Planner & Reminders",icon:Bell},{id:"money",label:"Money Manager",icon:Wallet},{id:"profile",label:"Profile & Memory",icon:Archive}];
