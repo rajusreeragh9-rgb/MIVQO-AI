@@ -68,6 +68,14 @@ object LocalCommandHandler {
             return "$taskText — $category ആയി ഫോണിൽ സേവ് ചെയ്തു."
         }
 
+        val styleQuestion = listOf("ഡ്രസ് സ്റ്റൈൽ", "എനിക്ക് ചേരുന്ന ഡ്രസ്", "എന്ത് ഡ്രസ്", "ഹെയർകട്ട്", "മുടി വെട്ട്", "ഹെയർ സ്റ്റൈൽ", "ഗ്രൂമിങ്", "grooming", "haircut", "outfit").any { lower.contains(it) }
+        if (styleQuestion) {
+            val profile = PersonalStore.style(context)
+            val face = profile.faceShape.ifBlank { "മുഖത്തിന്റെ ആകൃതി ഇനിയും നൽകിയിട്ടില്ല" }
+            val hair = profile.hairType.ifBlank { "മുടിയുടെ സ്വഭാവം ഇനിയും നൽകിയിട്ടില്ല" }
+            val clothes = profile.clothingStyle.ifBlank { "ഇഷ്ടമുള്ള വസ്ത്രശൈലി ഇനിയും നൽകിയിട്ടില്ല" }
+            return "നിന്റെ Style Profile: മുഖം - $face; മുടി - $hair; വസ്ത്രശൈലി - $clothes. പൊതുവായ നിർദേശം: ദിവസേന ഉപയോഗത്തിന് നന്നായി ഫിറ്റ് ചെയ്യുന്ന solid-colour T-shirt/shirt, dark jeans അല്ലെങ്കിൽ chinos, വൃത്തിയുള്ള sneakers തിരഞ്ഞെടുക്കാം. ഹെയർകട്ടിന് മുഖത്തിന്റെ ആകൃതിയും മുടിയുടെ സ്വഭാവവും അറിയണം. Personal Manager-ലെ Style വിഭാഗത്തിൽ വിവരങ്ങൾ ചേർത്താൽ കൂടുതൽ കൃത്യമായ നിർദേശം നൽകാം."
+        }
         val savingsQuestion = listOf("സേവിങ്സ്", "സേവിംഗ്സ്", "ബാക്കി പണം", "എത്ര രൂപ ബാക്കി").any { lower.contains(it) }
         if (savingsQuestion) {
             val entries = PersonalStore.money(context)
