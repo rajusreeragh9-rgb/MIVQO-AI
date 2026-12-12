@@ -9,6 +9,7 @@ import android.content.Intent
 import android.os.Build
 
 class ReminderReceiver:BroadcastReceiver(){
+ @Suppress("DEPRECATION")
  override fun onReceive(context:Context,intent:Intent){
   val id=intent.getStringExtra("id")?:return
   val title=intent.getStringExtra("title")?:"MIVQO Reminder"
@@ -17,7 +18,7 @@ class ReminderReceiver:BroadcastReceiver(){
   val channel="mivqo_reminders"
   if(Build.VERSION.SDK_INT>=26)manager.createNotificationChannel(NotificationChannel(channel,"MIVQO Reminders",NotificationManager.IMPORTANCE_HIGH))
   val n=if(Build.VERSION.SDK_INT>=26)Notification.Builder(context,channel).setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("MIVQO AI ഓർമ്മപ്പെടുത്തൽ").setContentText(title).setAutoCancel(true).build()
-  else @Suppress("DEPRECATION") Notification.Builder(context).setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("MIVQO AI ഓർമ്മപ്പെടുത്തൽ").setContentText(title).setAutoCancel(true).build()
+  else Notification.Builder(context).setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("MIVQO AI ഓർമ്മപ്പെടുത്തൽ").setContentText(title).setAutoCancel(true).build()
   manager.notify(id.hashCode(),n)
   ReminderScheduler.schedule(context,LocalReminder(id,title,hour,minute))
  }
