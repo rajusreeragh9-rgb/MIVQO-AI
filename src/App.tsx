@@ -119,6 +119,7 @@ export default function App() {
 
     let conversationId = activeId;
     let conversationPromise: Promise<string> | null = null;
+    let userSavePromise: Promise<void> | null = null;
     const requestStarted = performance.now();
 
     try {
@@ -169,7 +170,7 @@ export default function App() {
       if (!response.body) throw new Error("Streaming is not available in this browser. Refresh and try again.");
 
       if (conversationPromise) conversationId = await conversationPromise;
-      if (conversationId) void saveMessage(conversationId, "user", userMsg.content);
+      if (conversationId) userSavePromise = saveMessage(conversationId, "user", userMsg.content);
 
       const botId = uid();
       let answer = "";
@@ -213,13 +214,14 @@ export default function App() {
       }
       consumeEvents(decoder.decode());
       if (!answer.trim()) throw new Error("AI returned an empty response. Please try again.");
+      if (userSavePromise) await userSavePromise;
       if (conversationId) await saveMessage(conversationId, "assistant", answer.trim());
       setNotice("Online AI connected · streaming response · free-tier quota only");
     } catch (err) {
       if (!conversationId && conversationPromise) {
         try { conversationId = await conversationPromise; } catch { /* chat creation error is reported below */ }
       }
-      if (conversationId) void saveMessage(conversationId, "user", userMsg.content);
+      if (conversationId && !userSavePromise) userSavePromise = saveMessage(conversationId, "user", userMsg.content);
       const detail = err instanceof Error ? err.message : "Unknown error";
       const friendly = detail.includes("429") || detail.toLowerCase().includes("quota")
         ? "Free AI quota/rate limit കഴിഞ്ഞു. കുറച്ച് കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കൂ. Paid API സ്വമേധയാ ഉപയോഗിക്കില്ല."
@@ -229,6 +231,7 @@ export default function App() {
         const last = old[old.length - 1];
         return last?.role === "assistant" && !last.content ? [...old.slice(0, -1), { ...last, content: friendly }] : [...old, botMsg];
       });
+      if (userSavePromise) await userSavePromise;
       if (conversationId) void saveMessage(conversationId, "assistant", friendly);
       setNotice("Online AI request failed");
     } finally {
