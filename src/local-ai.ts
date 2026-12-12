@@ -51,7 +51,7 @@ export function extractUserName(message: string): string | null {
   const match = value.match(/^(?:(?:ente|entte|entey|enttee|enre|എന്റെ)\s+(?:peru|peeru|പേര്)|my\s+name\s+is|i\s+am|ഞാൻ)\s+(.+)$/i);
   if (!match) return null;
   const name = match[1].trim().replace(/\s+/g, " ").replace(/[.!?,،؛:]+$/g, "");
-  if (!name || name.length > 40 || /^(?:entha|enthaa|etha|ethaa|what|is|എന്താ|എന്താണ്|ഏതാണ്)$/i.test(name)) return null;
+  if (!name || name.length > 40 || /^(?:para|parayu|paray|paranju|tell|say|please|entha|enthaa|etha|ethaa|what|is|aara|aaranu|who|എന്താ|എന്താണ്|ഏതാണ്|പറ|പറയൂ|പറയുക)$/i.test(name)) return null;
   return name.split(" ").map(part => part.charAt(0).toLocaleUpperCase("en-US") + part.slice(1)).join(" ");
 }
 const money = (n: number) => "₹" + n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
@@ -104,12 +104,20 @@ export function personalReply(question: string, data: PersonalData, history: { r
   ];
   if (has(q, assistantName)) return "എന്റെ പേര് JARVIS എന്നാണ്. ഞാൻ നിനക്കായി പ്രവർത്തിക്കുന്ന വ്യക്തിഗത അസിസ്റ്റന്റാണ്.";
 
+  const savedName = data.profile.name && !/^(?:para|parayu|paray|tell|say|please)$/i.test(data.profile.name.trim()) ? data.profile.name : "";
+
   if (has(q, [
+    /^(?:ente|entte|entey|enttee|enre)\s+peru\s+(?:para|parayu|paray|tell|say)$/,
+    /എന്റെ പേര് പറയൂ|എന്റെ പേര് പറ|പേര് പറയൂ/,
     /എന്റെ പേര് എന്താ|എന്റെ പേരെന്താ/,
     /\b(ente|entte|entey|enttee)\s+peru\s+(entha|enthaa|etha|ethaa)/,
     /what is my name|whats my name|my name entha|my name etha/
   ])) {
-    return data.profile.name ? "നിന്റെ പേര് " + data.profile.name + " എന്നാണ്." : "നിന്റെ പേര് എനിക്ക് ഇതുവരെ അറിയില്ല. “എന്റെ പേര് Ragh” എന്ന് പറഞ്ഞാൽ ഞാൻ സൂക്ഷിക്കാം.";
+    return savedName ? "നിന്റെ പേര് " + savedName + " എന്നാണ്." : "നിന്റെ പേര് എനിക്ക് ഇതുവരെ അറിയില്ല. “എന്റെ പേര് Ragh” എന്ന് പറഞ്ഞാൽ ഞാൻ സൂക്ഷിക്കാം.";
+  }
+
+  if (has(q, [/^(?:njn|njan|njaan|ഞാൻ)\s+(?:aara|aaranu|aaraan|ആരാണ്|ആരാ)$/, /ഞാൻ ആരാണ്|ഞാനാരാണ്/])) {
+    return savedName ? "നീ " + savedName + " ആണ്. ഇത്രയേറെ വിവരമാണ് ഇപ്പോൾ നിന്റെ Profile-ൽ ഉള്ളത്." : "നീ ആരാണെന്ന് ഉറപ്പായി പറയാൻ നിന്റെ പേര് Profile-ൽ ചേർത്തിട്ടില്ല. “എന്റെ പേര് Ragh” എന്ന് പറഞ്ഞാൽ ഞാൻ ഓർമ്മിക്കാം.";
   }
 
   // A short follow-up such as "Aarde?" depends on the immediately preceding topic.
@@ -119,6 +127,9 @@ export function personalReply(question: string, data: PersonalData, history: { r
       return "ഞാൻ നിന്റെ അസിസ്റ്റന്റാണ് — നിനക്കായി സഹായിക്കാനാണ് JARVIS.";
     return "ആരുടെയാണെന്ന് ചോദിക്കുന്നത് ഏത് കാര്യത്തെക്കുറിച്ചാണ്? കുറച്ച് കൂടി പറയാമോ?";
   }
+
+  if (/^(ooho|oho|ohho|aha|aaha|oh|okay|ok|seri|sheri|ശരി|ഓഹോ|ആഹാ|അതെ)$/.test(q))
+    return "അതെ! മനസ്സിലായി. വേറെ എന്തെങ്കിലും സഹായം വേണോ?";
 
   if (/^(hi|hello|hey|ഹായ്|ഹലോ|നമസ്കാരം|ഹായ് ജാർവിസ്)(?:\s|$)/.test(q))
     return "ഹായ്! പറയൂ, എന്താണ് സഹായം വേണ്ടത്?";
