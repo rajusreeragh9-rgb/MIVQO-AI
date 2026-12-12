@@ -8,6 +8,7 @@ import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.os.Bundle
 import android.speech.RecognizerIntent
+import android.speech.tts.TextToSpeech
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -47,6 +48,22 @@ class MainActivity : ComponentActivity() {
                 if (!spoken.isNullOrBlank()) draft = spoken
             }
             var busy by remember { mutableStateOf(false) }
+            var voiceReplyEnabled by remember { mutableStateOf(true) }
+            var offlineMalayalamVoiceReady by remember { mutableStateOf(false) }
+            val ttsEngine = remember { mutableStateOf<TextToSpeech?>(null) }
+            DisposableEffect(Unit) {
+                val engine = TextToSpeech(this@MainActivity) { status ->
+                    if (status == TextToSpeech.SUCCESS) {
+                        val localVoice = ttsEngine.value?.voices?.firstOrNull { it.locale.language == "ml" && !it.isNetworkConnectionRequired }
+                        if (localVoice != null) {
+                            ttsEngine.value?.voice = localVoice
+                            offlineMalayalamVoiceReady = true
+                        }
+                    }
+                }
+                ttsEngine.value = engine
+                onDispose { engine.stop(); engine.shutdown(); ttsEngine.value = null; offlineMalayalamVoiceReady = false }
+            }
             var modelReady by remember { mutableStateOf(false) }
             var modelLoading by remember { mutableStateOf(false) }
             val modelManager = remember { ModelDownloadManager(this@MainActivity) }
@@ -233,11 +250,20 @@ class MainActivity : ComponentActivity() {
                                         }
                                         messages.add(ChatMessage(false, response))
                                         persist(messages, prefs)
+                                        if (voiceReplyEnabled && offlineMalayalamVoiceReady) ttsEngine.value?.speak(response, TextToSpeech.QUEUE_FLUSH, null, "mivqo_reply")
                                         busy = false
                                     }
                                 }
                             ) { Icon(Icons.Default.Send, contentDescription = "Send", tint = Color(0xFF9BE7B0)) }
                         }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("മലയാളം ശബ്ദ മറുപടി", color = Color(0xFFD4E5D8), style = MaterialTheme.typography.bodySmall)
+                                Text(if (offlineMalayalamVoiceReady) "Offline Malayalam voice ലഭ്യമാണ്" else "ഫോണിൽ offline Malayalam voice install ചെയ്താൽ ലഭിക്കും", color = Color.Gray, style = MaterialTheme.typography.labelSmall)
+                            }
+                            Switch(checked = voiceReplyEnabled, onCheckedChange = { voiceReplyEnabled = it })
+                        }
+                        Text("Mic input Android speech service ഉപയോഗിക്കുന്നു. Offline Malayalam recognition ഫോണിൽ ലഭ്യമായ language pack അനുസരിച്ചിരിക്കും.", color = Color.Gray, style = MaterialTheme.typography.labelSmall)
                         Spacer(Modifier.height(6.dp))
                         Text("Chat history ഈ ഫോണിൽ സൂക്ഷിക്കുന്നു • Free-only പദ്ധതി", color = Color.Gray, style = MaterialTheme.typography.labelSmall)
                     }
