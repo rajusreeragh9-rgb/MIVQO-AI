@@ -8,6 +8,7 @@ Native builds require Android NDK 27.2 and CMake 3.22.1, installed by the CI wor
 GitHub Actions builds a debug APK. The Android build now compiles llama.cpp from its upstream source with the Android NDK for arm64-v8a.
 
 ## Implemented
+- Android 11-compatible minimum API level (28; Android 9+).
 - Native Android chat shell and connectivity detection.
 - Basic local chat-history persistence using SharedPreferences.
 - Wi-Fi-only download manager for the Qwen2.5-1.5B-Instruct Q4_K_M GGUF model.
