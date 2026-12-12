@@ -183,7 +183,7 @@ export default function App() {
 
       const consumeEvents = (chunk: string) => {
         buffer += chunk;
-        const lines = buffer.split("\\n");
+        const lines = buffer.split("\n");
         buffer = lines.pop() ?? "";
         for (const line of lines) {
           const trimmed = line.trim();
@@ -212,7 +212,7 @@ export default function App() {
         if (done) break;
         consumeEvents(decoder.decode(value, { stream: true }));
       }
-      consumeEvents(decoder.decode());
+      consumeEvents(decoder.decode() + "\n");
       if (!answer.trim()) throw new Error("AI returned an empty response. Please try again.");
       if (userSavePromise) await userSavePromise;
       if (conversationId) await saveMessage(conversationId, "assistant", answer.trim());
