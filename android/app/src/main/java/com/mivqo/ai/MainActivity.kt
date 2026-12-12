@@ -55,18 +55,16 @@ class MainActivity : ComponentActivity() {
             val modelManager = remember { ModelDownloadManager(this@MainActivity) }
             val persistentStorage = remember { PersistentModelStorage(this@MainActivity) }
             var persistentFolderChosen by remember { mutableStateOf(persistentStorage.savedTreeUri() != null) }
+            var persistNextDownload by remember { mutableStateOf(false) }
             val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
                 if (uri != null) {
                     runCatching { persistentStorage.rememberFolder(uri) }
                     persistentFolderChosen = persistentStorage.savedTreeUri() != null
                     lifecycleScope.launch {
                         val modelFile = modelManager.modelFile()
-                        if (modelFile.exists() && modelFile.length() > 0L) {
-                            persistentStorage.syncFromApp(modelFile)
-                        } else {
+                        if (!modelFile.exists() || modelFile.length() <= 0L) {
                             persistentStorage.restoreToApp(modelFile)
                         }
-                        modelStatus = modelManager.currentStatus()
                     }
                 }
             }
@@ -99,9 +97,11 @@ class MainActivity : ComponentActivity() {
             }
 
             // Keep completed downloads in the user-selected folder as a second copy.
-            LaunchedEffect(modelStatus.state, persistentFolderChosen) {
-                if (modelStatus.state == ModelDownloadManager.Status.State.COMPLETE && persistentFolderChosen) {
+            LaunchedEffect(modelStatus.state, persistentFolderChosen, persistNextDownload) {
+                if (modelStatus.state == ModelDownloadManager.Status.State.COMPLETE &&
+                    persistentFolderChosen && persistNextDownload) {
                     persistentStorage.syncFromApp(modelManager.modelFile())
+                    persistNextDownload = false
                 }
             }
 
@@ -276,6 +276,7 @@ class MainActivity : ComponentActivity() {
                                                     ModelDownloadManager.Status.State.DOWNLOADING
                                                 ),
                                                 onClick = {
+                                                    persistNextDownload = true
                                                     modelManager.startDownload()
                                                     modelStatus = modelManager.currentStatus()
                                                 }
