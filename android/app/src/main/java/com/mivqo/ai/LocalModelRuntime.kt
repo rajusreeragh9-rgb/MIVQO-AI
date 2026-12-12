@@ -2,6 +2,7 @@ package com.mivqo.ai
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 
 /** JNI bridge to the local llama.cpp runtime. */
 class NativeLlama {
@@ -34,7 +35,7 @@ class LlamaCppRuntime : LocalModelRuntime {
 
     override suspend fun generate(prompt: String): String = withContext(Dispatchers.IO) {
         check(loaded) { "Offline model is not loaded." }
-        native.generate(prompt, 256)
+        withTimeout(90_000) { native.generate(prompt, 96) }
     }
 
     override suspend fun unload() = withContext(Dispatchers.IO) {
