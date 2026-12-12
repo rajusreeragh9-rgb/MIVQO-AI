@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Archive, ArrowUp, Bell, Bot, Check, Mic, Moon, Plus, ShieldCheck, Sparkles, Sun, Trash2, Volume2, Wallet } from "lucide-react";
-import { emptyLearning, extractUserName, learnFromMessage, personalReply } from "./local-ai";
+import { emptyLearning, extractUserName, learnFromMessage, learnFromStatement, personalReply } from "./local-ai";
 type Msg={id:string;role:"user"|"assistant";content:string};
 type Reminder={id:string;title:string;when:string;done:boolean};
 type Debt={id:string;person:string;kind:"they_owe"|"i_owe";amount:number;paid:number;due:string};
