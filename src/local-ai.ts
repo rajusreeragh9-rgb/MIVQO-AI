@@ -17,15 +17,15 @@ export const emptyLearning = (): PersonalLearning => ({
   malayalamMessages: 0, manglishMessages: 0, englishMessages: 0,
   averageWords: 0, preferredReply: "unknown", examples: [], learnedAt: ""
 });
-const words = (s: string) => s.trim().split(/\\s+/u).filter(Boolean).length;
-const hasMalayalam = (s: string) => /[\\u0D00-\\u0D7F]/u.test(s);
+const words = (s: string) => s.trim().split(/\s+/u).filter(Boolean).length;
+const hasMalayalam = (s: string) => /[\u0D00-\u0D7F]/u.test(s);
 const hasLatin = (s: string) => /[a-z]/i.test(s);
 
 // Normalize common spelling variations without changing the user's stored/display text.
 export function normalizeMessage(input: string): string {
   return input.normalize("NFC").toLocaleLowerCase("en-IN")
     .replace(/[’']/g, "'").replace(/[?.,!،؛:]+/g, " ")
-    .replace(/\\s+/g, " ").trim();
+    .replace(/\s+/g, " ").trim();
 }
 const has = (q: string, patterns: RegExp[]) => patterns.some(p => p.test(q));
 export function learnFromMessage(text: string, mode: "typed" | "voice", previous?: PersonalLearning): PersonalLearning {
@@ -47,10 +47,10 @@ export function learnFromMessage(text: string, mode: "typed" | "voice", previous
   };
 }
 export function extractUserName(message: string): string | null {
-  const value = message.trim().replace(/[.!?,،؛:]+$/g, "").replace(/\\s+/g, " ").trim();
-  const match = value.match(/^(?:(?:ente|entte|entey|enttee|enre|എന്റെ)\\s+(?:peru|peeru|പേര്)|my\\s+name\\s+is|i\\s+am|ഞാൻ)\\s+(.+)$/i);
+  const value = message.trim().replace(/[.!?,،؛:]+$/g, "").replace(/\s+/g, " ").trim();
+  const match = value.match(/^(?:(?:ente|entte|entey|enttee|enre|എന്റെ)\s+(?:peru|peeru|പേര്)|my\s+name\s+is|i\s+am|ഞാൻ)\s+(.+)$/i);
   if (!match) return null;
-  const name = match[1].trim().replace(/\\s+/g, " ").replace(/[.!?,،؛:]+$/g, "");
+  const name = match[1].trim().replace(/\s+/g, " ").replace(/[.!?,،؛:]+$/g, "");
   if (!name || name.length > 40 || /^(?:entha|enthaa|etha|ethaa|what|is|എന്താ|എന്താണ്|ഏതാണ്)$/i.test(name)) return null;
   return name.split(" ").map(part => part.charAt(0).toLocaleUpperCase("en-US") + part.slice(1)).join(" ");
 }
@@ -59,14 +59,14 @@ const money = (n: number) => "₹" + n.toLocaleString("en-IN", { maximumFraction
 // A safe arithmetic parser: no eval(), network, or arbitrary code execution.
 function calculate(text: string): number | null {
   const candidate = text.replace(/,/g, "").replace(/×/g, "*").replace(/÷/g, "/")
-    .replace(/\\bplus\\b/gi, "+").replace(/\\bminus\\b/gi, "-")
-    .replace(/\\binto\\b/gi, "*").replace(/\\btimes\\b/gi, "*")
-    .replace(/\\bdivided by\\b/gi, "/").replace(/\\bmultiplied by\\b/gi, "*")
-    .replace(/\\bwhat is\\b|\\bcalculate\\b|\\bsolve\\b|\\banswer\\b/gi, "")
+    .replace(/\bplus\b/gi, "+").replace(/\bminus\b/gi, "-")
+    .replace(/\binto\b/gi, "*").replace(/\btimes\b/gi, "*")
+    .replace(/\bdivided by\b/gi, "/").replace(/\bmultiplied by\b/gi, "*")
+    .replace(/\bwhat is\b|\bcalculate\b|\bsolve\b|\banswer\b/gi, "")
     .replace(/[?=₹]/g, " ").trim();
-  if (!candidate || !/^[\\d\\s()+\\-*/%.]+$/.test(candidate) || !/\\d/.test(candidate)) return null;
-  const tokens = candidate.match(/\\d+(?:\\.\\d+)?|[()+\\-*/%]/g) || [];
-  if (tokens.join("") !== candidate.replace(/\\s/g, "")) return null;
+  if (!candidate || !/^[\d\s()+\-*/%.]+$/.test(candidate) || !/\d/.test(candidate)) return null;
+  const tokens = candidate.match(/\d+(?:\.\d+)?|[()+\-*/%]/g) || [];
+  if (tokens.join("") !== candidate.replace(/\s/g, "")) return null;
   let pos = 0;
   const factor = (): number => {
     const t = tokens[pos++];
@@ -97,16 +97,16 @@ export function personalReply(question: string, data: PersonalData, history: { r
   const q = normalizeMessage(question);
   const l = { ...emptyLearning(), ...(data.learning || {}) };
   const assistantName = [
-    /\\b(ninte|nintte|ninnde|ningalude)\\s+peru\\s+(entha|enthaa|etha|ethaa)/,
-    /\\b(ninakk|ninakku)\\s+peru\\s+(entha|enthaa)/,
-    /നിന്റെ\\s*പേര്|നിങ്ങളുടെ\\s*പേര്|പേര്\\s*എന്താ/,
+    /\b(ninte|nintte|ninnde|ningalude)\s+peru\s+(entha|enthaa|etha|ethaa)/,
+    /\b(ninakk|ninakku)\s+peru\s+(entha|enthaa)/,
+    /നിന്റെ\s*പേര്|നിങ്ങളുടെ\s*പേര്|പേര്\s*എന്താ/,
     /what is your name|whats your name|who are you|your name/
   ];
   if (has(q, assistantName)) return "എന്റെ പേര് JARVIS എന്നാണ്. ഞാൻ നിനക്കായി പ്രവർത്തിക്കുന്ന വ്യക്തിഗത അസിസ്റ്റന്റാണ്.";
 
   if (has(q, [
     /എന്റെ പേര് എന്താ|എന്റെ പേരെന്താ/,
-    /\\b(ente|entte|entey|enttee)\\s+peru\\s+(entha|enthaa|etha|ethaa)/,
+    /\b(ente|entte|entey|enttee)\s+peru\s+(entha|enthaa|etha|ethaa)/,
     /what is my name|whats my name|my name entha|my name etha/
   ])) {
     return data.profile.name ? "നിന്റെ പേര് " + data.profile.name + " എന്നാണ്." : "നിന്റെ പേര് എനിക്ക് ഇതുവരെ അറിയില്ല. “എന്റെ പേര് Ragh” എന്ന് പറഞ്ഞാൽ ഞാൻ സൂക്ഷിക്കാം.";
@@ -120,20 +120,20 @@ export function personalReply(question: string, data: PersonalData, history: { r
     return "ആരുടെയാണെന്ന് ചോദിക്കുന്നത് ഏത് കാര്യത്തെക്കുറിച്ചാണ്? കുറച്ച് കൂടി പറയാമോ?";
   }
 
-  if (/^(hi|hello|hey|ഹായ്|ഹലോ|നമസ്കാരം|ഹായ് ജാർവിസ്)(?:\\s|$)/.test(q))
+  if (/^(hi|hello|hey|ഹായ്|ഹലോ|നമസ്കാരം|ഹായ് ജാർവിസ്)(?:\s|$)/.test(q))
     return "ഹായ്! പറയൂ, എന്താണ് സഹായം വേണ്ടത്?";
 
   if (has(q, [
-    /നിനക്ക്\\s*എന്തൊക്കെ\\s*ചെയ്യാൻ\\s*പറ്റും/,
-    /നിനക്ക്\\s*എന്ത്\\s*ചെയ്യാൻ\\s*കഴിയും/,
-    /\\b(ninakk|ninakku|ninkk)\\s+(enthokke|enthoke|entha)\\s+(cheyyan|cheyyanokke)\\s+(pattum|kazhiyum)/,
-    /\\b(what can you do|how can you help|your capabilities|what are your features)\\b/,
-    /നിന്റെ\\s*കഴിവുകൾ|എന്തൊക്കെ\\s*സഹായം\\s*ചെയ്യും/
+    /നിനക്ക്\s*എന്തൊക്കെ\s*ചെയ്യാൻ\s*പറ്റും/,
+    /നിനക്ക്\s*എന്ത്\s*ചെയ്യാൻ\s*കഴിയും/,
+    /\b(ninakk|ninakku|ninkk)\s+(enthokke|enthoke|entha)\s+(cheyyan|cheyyanokke)\s+(pattum|kazhiyum)/,
+    /\b(what can you do|how can you help|your capabilities|what are your features)\b/,
+    /നിന്റെ\s*കഴിവുകൾ|എന്തൊക്കെ\s*സഹായം\s*ചെയ്യും/
   ])) {
-    return "എനിക്ക് ഇപ്പോൾ ചെയ്യാൻ കഴിയുന്നത്:\\n• മലയാളം, Manglish, English ചാറ്റ് ചോദ്യങ്ങൾക്ക് പിന്തുണയുള്ള മറുപടികൾ നൽകുക.\\n• നീ പറഞ്ഞ പേര്, ഇഷ്ടങ്ങൾ, വിവരങ്ങൾ Memory-യിൽ സൂക്ഷിച്ച് തിരിച്ചുപറയുക.\\n• Planner-ൽ റിമൈൻഡറുകളും ദിവസത്തെ കാര്യങ്ങളും ചേർക്കുക.\\n• Money Manager-ൽ വരുമാനം, ചെലവ്, സേവിങ്സ്, കടം എന്നിവയുടെ കണക്ക് നോക്കുക.\\n• ലളിതമായ കണക്കുകൾ ചെയ്യുക.\\n• നിന്റെ Profile വിവരങ്ങൾ ഉപയോഗിച്ച് മറുപടി നൽകുക.\\nഇപ്പോൾ എനിക്ക് സ്വതന്ത്രമായി ഇന്റർനെറ്റിൽ തിരയാനോ എല്ലാ വിഷയങ്ങളിലും ChatGPT പോലെ മറുപടി നൽകാനോ കഴിയില്ല. ഞാൻ ഇപ്പോൾ API ഇല്ലാത്ത local engine ആണ്.";
+    return "എനിക്ക് ഇപ്പോൾ ചെയ്യാൻ കഴിയുന്നത്:\n• മലയാളം, Manglish, English ചാറ്റ് ചോദ്യങ്ങൾക്ക് പിന്തുണയുള്ള മറുപടികൾ നൽകുക.\n• നീ പറഞ്ഞ പേര്, ഇഷ്ടങ്ങൾ, വിവരങ്ങൾ Memory-യിൽ സൂക്ഷിച്ച് തിരിച്ചുപറയുക.\n• Planner-ൽ റിമൈൻഡറുകളും ദിവസത്തെ കാര്യങ്ങളും ചേർക്കുക.\n• Money Manager-ൽ വരുമാനം, ചെലവ്, സേവിങ്സ്, കടം എന്നിവയുടെ കണക്ക് നോക്കുക.\n• ലളിതമായ കണക്കുകൾ ചെയ്യുക.\n• നിന്റെ Profile വിവരങ്ങൾ ഉപയോഗിച്ച് മറുപടി നൽകുക.\nഇപ്പോൾ എനിക്ക് സ്വതന്ത്രമായി ഇന്റർനെറ്റിൽ തിരയാനോ എല്ലാ വിഷയങ്ങളിലും ChatGPT പോലെ മറുപടി നൽകാനോ കഴിയില്ല. ഞാൻ ഇപ്പോൾ API ഇല്ലാത്ത local engine ആണ്.";
   }
 
-  if (has(q, [/നീ ആരാണ്|നീ എന്താണ്|നീ എന്താ/, /\\b(nee|ni)\\s+aara(anu)?\\b/, /\\bwho are you\\b/]))
+  if (has(q, [/നീ ആരാണ്|നീ എന്താണ്|നീ എന്താ/, /\b(nee|ni)\s+aara(anu)?\b/, /\bwho are you\b/]))
     return "ഞാൻ JARVIS ആണ് — നിന്റെ സ്വകാര്യ personal assistant. ഈ വെബ്സൈറ്റിലെ Local Intelligence Engine ഉപയോഗിച്ചാണ് മറുപടി നൽകുന്നത്.";
 
   const arithmetic = calculate(question);
@@ -145,12 +145,12 @@ export function personalReply(question: string, data: PersonalData, history: { r
   }
   if (has(q, [/എന്നെപ്പറ്റി|എന്നെ കുറിച്ച്|എന്തൊക്കെ അറിയാം|what do you know about me/])) {
     const p = data.profile;
-    return "ഇതുവരെ ഞാൻ പഠിച്ചിട്ടുള്ളത്:\\n" + (p.name ? "പേര്: " + p.name + "\\n" : "") +
-      (p.style ? "സ്റ്റൈൽ: " + p.style + "\\n" : "") + (p.budget ? "ബജറ്റ്: " + p.budget + "\\n" : "") +
-      (p.notes ? "മറ്റ് കുറിപ്പുകൾ: " + p.notes + "\\n" : "") +
-      "സംഭാഷണങ്ങൾ: " + l.messagesSeen + "\\nഭാഷ: മലയാളം " + l.malayalamMessages +
+    return "ഇതുവരെ ഞാൻ പഠിച്ചിട്ടുള്ളത്:\n" + (p.name ? "പേര്: " + p.name + "\n" : "") +
+      (p.style ? "സ്റ്റൈൽ: " + p.style + "\n" : "") + (p.budget ? "ബജറ്റ്: " + p.budget + "\n" : "") +
+      (p.notes ? "മറ്റ് കുറിപ്പുകൾ: " + p.notes + "\n" : "") +
+      "സംഭാഷണങ്ങൾ: " + l.messagesSeen + "\nഭാഷ: മലയാളം " + l.malayalamMessages +
       ", Manglish " + l.manglishMessages + ", English " + l.englishMessages +
-      (data.memories.length ? "\\nഓർമ്മകൾ: " + data.memories.join("; ") : "");
+      (data.memories.length ? "\nഓർമ്മകൾ: " + data.memories.join("; ") : "");
   }
   if (has(q, [/എന്റെ ശൈലി|എന്റെ സംസാര|എന്റെ ഭാഷ|എങ്ങനെ സംസാരിക്കാറ്/]))
     return "നിന്റെ സന്ദേശങ്ങളിൽ നിന്ന് ഭാഷയും വാക്കുകളുടെ നീളവും കണക്കാക്കുന്നുണ്ട്. മലയാളം " + l.malayalamMessages +
@@ -169,7 +169,7 @@ export function personalReply(question: string, data: PersonalData, history: { r
   }
   if (has(q, [/റിമൈൻഡർ|ഓർമ്മിപ്പി|എന്തൊക്കെ ചെയ്യാനുണ്ട്|tasks|plan|reminder/])) {
     const r = data.reminders.filter(x => !x.done);
-    return r.length ? "പൂർത്തിയാക്കാത്ത ഓർമ്മപ്പെടുത്തലുകൾ:\\n" + r.map(x => "• " + x.title + " — " + new Date(x.when).toLocaleString("ml-IN")).join("\\n") : "പൂർത്തിയാക്കാത്ത റിമൈൻഡറുകളില്ല.";
+    return r.length ? "പൂർത്തിയാക്കാത്ത ഓർമ്മപ്പെടുത്തലുകൾ:\n" + r.map(x => "• " + x.title + " — " + new Date(x.when).toLocaleString("ml-IN")).join("\n") : "പൂർത്തിയാക്കാത്ത റിമൈൻഡറുകളില്ല.";
   }
   if (has(q, [/ഞാൻ എന്താണ് പറഞ്ഞത്|ഞാൻ അവസാനം എന്ത് പറഞ്ഞു|what did i say|last message|മുമ്പ് പറഞ്ഞത്/])) {
     const previous = [...history].reverse().find(x => x.role === "user" && x.content !== question);
@@ -179,7 +179,7 @@ export function personalReply(question: string, data: PersonalData, history: { r
   if (has(q, [/വിശദമായി|detail ആയി|step by step/])) return "ശരി. ഇനി ആവശ്യമായിടത്ത് ഘട്ടംഘട്ടമായി വിശദീകരിക്കാം.";
 
   const matchedMemory = data.memories.find(x => {
-    const terms = x.toLocaleLowerCase("en-IN").split(/[\\s:]+/).filter(t => t.length > 2);
+    const terms = x.toLocaleLowerCase("en-IN").split(/[\s:]+/).filter(t => t.length > 2);
     return terms.some(t => q.includes(t));
   });
   if (matchedMemory) return "നീ മുമ്പ് സൂക്ഷിക്കാൻ പറഞ്ഞ വിവരം: " + matchedMemory;
@@ -188,12 +188,12 @@ export function personalReply(question: string, data: PersonalData, history: { r
 export function learnFromStatement(message: string): string | null {
   const value = message.trim().replace(/[.!?]+$/g, "").trim();
   const patterns = [
-    /^(?:enikku|എനിക്ക്)\\s+(.+?)\\s+(?:ishtam(?:aanu)?|ഇഷ്ടമാണ്|ഇഷ്ടം)$/i,
-    /^(?:i like|i love)\\s+(.+)$/i,
-    /^(?:ente favourite|my favourite|എന്റെ ഇഷ്ടപ്പെട്ടത്)\\s+(.+)$/i
+    /^(?:enikku|എനിക്ക്)\s+(.+?)\s+(?:ishtam(?:aanu)?|ഇഷ്ടമാണ്|ഇഷ്ടം)$/i,
+    /^(?:i like|i love)\s+(.+)$/i,
+    /^(?:ente favourite|my favourite|എന്റെ ഇഷ്ടപ്പെട്ടത്)\s+(.+)$/i
   ];
   for (const pattern of patterns) { const match = value.match(pattern); if (match?.[1]) return "ഇഷ്ടം: " + match[1].trim(); }
-  const fact = value.match(/^(?:ormikkanam|ഓർമ്മിക്കണം|remember)\\s*[:,-]?\\s*(.+)$/i);
+  const fact = value.match(/^(?:ormikkanam|ഓർമ്മിക്കണം|remember)\s*[:,-]?\s*(.+)$/i);
   if (fact?.[1]) return "വിവരം: " + fact[1].trim();
   return null;
 }
