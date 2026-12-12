@@ -226,7 +226,11 @@ export default function App() {
       if (userSavePromise) await userSavePromise;
       if (conversationId) await saveMessage(conversationId, "assistant", answer.trim());
       setNotice("Online AI connected · streaming response · free-tier quota only");
-      if (voiceModeRef.current) speakVoiceReply(answer.trim());
+      if (voiceModeRef.current) {
+        busyRef.current = false;
+        setBusy(false);
+        speakVoiceReply(answer.trim());
+      }
     } catch (err) {
       if (!conversationId && conversationPromise) {
         try { conversationId = await conversationPromise; } catch { /* chat creation error is reported below */ }
@@ -244,7 +248,11 @@ export default function App() {
       if (userSavePromise) await userSavePromise;
       if (conversationId) void saveMessage(conversationId, "assistant", friendly);
       setNotice("Online AI request failed");
-      if (voiceModeRef.current) speakVoiceReply(friendly);
+      if (voiceModeRef.current) {
+        busyRef.current = false;
+        setBusy(false);
+        speakVoiceReply(friendly);
+      }
     } finally {
       setBusy(false);
     }
@@ -291,26 +299,37 @@ export default function App() {
     rec.lang = "ml-IN";
     rec.continuous = false;
     rec.interimResults = true;
+    let submitted = false;
     rec.onresult = (event) => {
       let transcript = "";
-      for (let i = 0; i < event.results.length; i++) {
+      for (let i = event.resultIndex; i < event.results.length; i++) {
         if (event.results[i].isFinal) transcript += event.results[i][0].transcript;
       }
-      if (transcript.trim()) {
+      if (transcript.trim() && !submitted) {
+        submitted = true;
         setListening(false);
         rec.stop();
         void send(undefined, transcript.trim());
       }
     };
-    rec.onerror = () => {
+    rec.onerror = (event: any) => {
       setListening(false);
-      if (voiceModeRef.current) {
-        setNotice("മൈക്രോഫോൺ ലഭിച്ചില്ല. Permission പരിശോധിച്ച് Voice Mode വീണ്ടും ഓൺ ചെയ്യുക.");
+      const fatal = event?.error === "not-allowed" || event?.error === "service-not-allowed" || event?.error === "network";
+      if (fatal && voiceModeRef.current) {
+        setNotice("Voice input-ന് microphone permission അല്ലെങ്കിൽ network ലഭ്യമല്ല. Chrome permission പരിശോധിക്കുക.");
         voiceModeRef.current = false;
         setVoiceMode(false);
       }
     };
-    rec.onend = () => setListening(false);
+    rec.onend = () => {
+      setListening(false);
+      // Restart after silence, but never interrupt an AI reply or a submitted turn.
+      if (!submitted && voiceModeRef.current) {
+        window.setTimeout(() => {
+          if (voiceModeRef.current && !busyRef.current && !speaking) startVoiceConversationListening();
+        }, 700);
+      }
+    };
     recognitionRef.current = rec;
     setListening(true);
     try { rec.start(); } catch {
@@ -334,11 +353,19 @@ export default function App() {
     utterance.onstart = () => setSpeaking(true);
     utterance.onend = () => {
       setSpeaking(false);
-      if (voiceModeRef.current) startVoiceConversationListening();
+      if (voiceModeRef.current) {
+        window.setTimeout(() => {
+          if (voiceModeRef.current && !busyRef.current) startVoiceConversationListening();
+        }, 350);
+      }
     };
     utterance.onerror = () => {
       setSpeaking(false);
-      if (voiceModeRef.current) startVoiceConversationListening();
+      if (voiceModeRef.current) {
+        window.setTimeout(() => {
+          if (voiceModeRef.current && !busyRef.current) startVoiceConversationListening();
+        }, 350);
+      }
     };
     window.speechSynthesis.speak(utterance);
   }
