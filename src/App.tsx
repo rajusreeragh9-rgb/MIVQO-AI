@@ -18,6 +18,7 @@ export default function App() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [authMessage, setAuthMessage] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
   const [chats, setChats] = useState<Chat[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([welcome]);
@@ -48,16 +49,45 @@ export default function App() {
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, busy]);
   const filteredChats = useMemo(() => chats.filter(c => c.title.toLowerCase().includes(search.toLowerCase())), [chats, search]);
 
+  function authErrorMessage(message: string) {
+    const value = message.toLowerCase();
+    if (value.includes("rate limit") || value.includes("too many") || value.includes("44 seconds") || value.includes("over_email_send_rate_limit")) {
+      return "വളരെ വേഗത്തിൽ പല ശ്രമങ്ങൾ നടത്തിയതിനാൽ Supabase താൽക്കാലികമായി തടഞ്ഞു. കുറച്ച് മിനിറ്റ് കാത്തിരുന്ന് ഒരിക്കൽ മാത്രം ശ്രമിക്കുക. ഇത് കോഡ് മാറ്റി മറികടക്കാൻ പാടില്ല.";
+    }
+    if (value.includes("email_address_not_authorized") || value.includes("email address not authorized")) {
+      return "ഈ ഇമെയിലിലേക്ക് സ്ഥിരീകരണ മെയിൽ അയക്കാൻ Supabase default email അനുവദിക്കുന്നില്ല. Custom SMTP ക്രമീകരണം വേണം.";
+    }
+    if (value.includes("user already registered")) return "ഈ ഇമെയിലിൽ അക്കൗണ്ട് ഇതിനകം ഉണ്ടാകാം. Sign in ശ്രമിക്കുക.";
+    if (value.includes("invalid login credentials")) return "ഇമെയിൽ അല്ലെങ്കിൽ പാസ്‌വേഡ് തെറ്റാണ്; അക്കൗണ്ട് സ്ഥിരീകരിച്ചിട്ടുണ്ടോ എന്നും പരിശോധിക്കുക.";
+    return message;
+  }
   async function authenticate(e: FormEvent) {
-    e.preventDefault(); if (!supabase) return;
-    setAuthMessage("Processing…");
-    const result = await supabase.auth.signInWithPassword({ email, password });
-    if (result.error) setAuthMessage(result.error.message);
+    e.preventDefault();
+    if (!supabase || authBusy) return;
+    setAuthBusy(true); setAuthMessage("Sign in പരിശോധിക്കുന്നു…");
+    try {
+      const result = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      if (result.error) setAuthMessage(authErrorMessage(result.error.message));
+      else { setAuthMessage("Sign in വിജയിച്ചു."); setShowSettings(false); }
+    } catch (error) {
+      setAuthMessage(authErrorMessage(error instanceof Error ? error.message : "Sign in പരാജയപ്പെട്ടു."));
+    } finally { setAuthBusy(false); }
   }
   async function register() {
-    if (!supabase) return;
-    const result = await supabase.auth.signUp({ email, password });
-    setAuthMessage(result.error ? result.error.message : "Email confirmation ആവശ്യമുണ്ടെങ്കിൽ inbox പരിശോധിക്കുക.");
+    if (!supabase || authBusy) return;
+    if (!email.trim() || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim())) {
+      setAuthMessage("ശരിയായ ഇമെയിൽ വിലാസം നൽകുക."); return;
+    }
+    if (password.length < 6) { setAuthMessage("പാസ്‌വേഡ് കുറഞ്ഞത് 6 അക്ഷരമെങ്കിലും വേണം."); return; }
+    setAuthBusy(true); setAuthMessage("അക്കൗണ്ട് സൃഷ്ടിക്കുന്നു…");
+    try {
+      const result = await supabase.auth.signUp({ email: email.trim(), password });
+      if (result.error) setAuthMessage(authErrorMessage(result.error.message));
+      else if (result.data.session) { setAuthMessage("അക്കൗണ്ട് സൃഷ്ടിച്ചു; sign in ആയി."); setShowSettings(false); }
+      else setAuthMessage("അക്കൗണ്ട് അപേക്ഷ ലഭിച്ചു. Email confirmation ആവശ്യപ്പെട്ടാൽ inbox/Spam പരിശോധിക്കുക. മെയിൽ ലഭിക്കാത്ത പക്ഷം Supabase SMTP ക്രമീകരണം വേണം.");
+    } catch (error) {
+      setAuthMessage(authErrorMessage(error instanceof Error ? error.message : "അക്കൗണ്ട് സൃഷ്ടിക്കാനായില്ല."));
+    } finally { setAuthBusy(false); }
   }
   async function loadChats() {
     if (!supabase || !session) return;
@@ -208,6 +238,6 @@ export default function App() {
       <div className="composer-wrap"><form className="composer" onSubmit={send}><input ref={fileRef} type="file" accept="image/*,.pdf,.txt,.doc,.docx" hidden onChange={e => setAttachment(e.target.files?.[0] ?? null)}/>{attachment && <div className="attachment-chip">{attachment.name}<button type="button" onClick={() => setAttachment(null)}><X size={13}/></button></div>}<div className="composer-row"><button type="button" className="icon-btn attach" onClick={() => fileRef.current?.click()} title="Attach"><ImagePlus/></button><textarea value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }} placeholder="മലയാളത്തിലോ Manglish-ലോ ചോദിക്കൂ…" rows={1}/><button type="button" className={listening ? "icon-btn active-mic" : "icon-btn"} onClick={() => listening ? recognitionRef.current?.stop() : startVoice()} title="Voice input"><Mic/></button><button type="submit" className="send-btn" disabled={busy || (!draft.trim() && !attachment)}><ArrowUp size={19}/></button></div></form><div className="composer-note">MIVQO AI തെറ്റുകൾ വരുത്താം. പ്രധാനപ്പെട്ട കാര്യങ്ങൾ പരിശോധിക്കുക. · Free services only</div></div>
     </main>
     {showMemories && <div className="modal-backdrop" onClick={() => setShowMemories(false)}><section className="modal" onClick={e => e.stopPropagation()}><div className="modal-head"><h2>എന്റെ Memories</h2><button className="icon-btn" onClick={() => setShowMemories(false)}><X/></button></div><p className="muted">നിങ്ങൾ വ്യക്തമായി save ചെയ്ത വിവരങ്ങൾ മാത്രം.</p><button className="primary-btn" onClick={addMemory}><Plus size={16}/> Memory ചേർക്കുക</button>{memories.map(m => <div className="memory-row" key={m.id}><div><small>{m.category}</small><p>{m.content}</p></div><button className="tiny-icon" onClick={() => deleteMemory(m.id)}><Trash2 size={15}/></button></div>)}{!memories.length && <p className="muted">ഇതുവരെ memory save ചെയ്തിട്ടില്ല.</p>}</section></div>}
-    {showSettings && <div className="modal-backdrop" onClick={() => setShowSettings(false)}><section className="modal" onClick={e => e.stopPropagation()}><div className="modal-head"><h2>Settings & Account</h2><button className="icon-btn" onClick={() => setShowSettings(false)}><X/></button></div><div className="setting-block"><ShieldCheck/><div><strong>Supabase connection</strong><p>{supabaseConfigured ? "Project URL, publishable key configured." : "Add the two VITE_SUPABASE values to .env.local."}</p></div></div>{!session && <form className="auth-form" onSubmit={authenticate}><input type="email" placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} required/><input type="password" placeholder="Password (6+ characters)" value={password} onChange={e => setPassword(e.target.value)} minLength={6} required/><button className="primary-btn" type="submit" disabled={!supabaseConfigured}>Sign in</button><button className="secondary-btn" type="button" onClick={register} disabled={!supabaseConfigured}>Create account</button><p className="muted small">{authMessage}</p></form>}<div className="setting-block"><AudioLines/><div><strong>Voice support</strong><p>Browser speech APIs; Malayalam voice availability varies by device and browser.</p></div></div><div className="setting-block"><Activity/><div><strong>AI engine</strong><p>Online AI gateway deployed on Supabase. Sign in and send a test message to verify Gemini access. API key and free-tier availability are not yet verified. No paid fallback is enabled.</p></div></div></section></div>}
+    {showSettings && <div className="modal-backdrop" onClick={() => setShowSettings(false)}><section className="modal" onClick={e => e.stopPropagation()}><div className="modal-head"><h2>Settings & Account</h2><button className="icon-btn" onClick={() => setShowSettings(false)}><X/></button></div><div className="setting-block"><ShieldCheck/><div><strong>Supabase connection</strong><p>{supabaseConfigured ? "Project URL, publishable key configured." : "Add the two VITE_SUPABASE values to .env.local."}</p></div></div>{!session && <form className="auth-form" onSubmit={authenticate}><input type="email" placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} required/><input type="password" placeholder="Password (6+ characters)" value={password} onChange={e => setPassword(e.target.value)} minLength={6} required/><button className="primary-btn" type="submit" disabled={!supabaseConfigured || authBusy}>{authBusy ? "Please wait…" : "Sign in"}</button><button className="secondary-btn" type="button" onClick={register} disabled={!supabaseConfigured || authBusy}>{authBusy ? "Please wait…" : "Create account"}</button><p className="muted small">{authMessage}</p></form>}<div className="setting-block"><AudioLines/><div><strong>Voice support</strong><p>Browser speech APIs; Malayalam voice availability varies by device and browser.</p></div></div><div className="setting-block"><Activity/><div><strong>AI engine</strong><p>Online AI gateway deployed on Supabase. Sign in and send a test message to verify Gemini access. API key and free-tier availability are not yet verified. No paid fallback is enabled.</p></div></div></section></div>}
   </div>;
 }
