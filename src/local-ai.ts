@@ -1,0 +1,82 @@
+export type PersonalLearning = {
+  messagesSeen: number;
+  typedMessages: number;
+  voiceMessages: number;
+  malayalamMessages: number;
+  manglishMessages: number;
+  englishMessages: number;
+  averageWords: number;
+  preferredReply: "short" | "detailed" | "unknown";
+  examples: string[];
+  learnedAt: string;
+};
+export type PersonalData = {
+  profile: { name: string; style: string; budget: string; notes: string };
+  memories: string[];
+  reminders: { title: string; when: string; done: boolean }[];
+  debts: { person: string; kind: "they_owe" | "i_owe"; amount: number; paid: number }[];
+  entries: { kind: "income" | "expense" | "saving"; title: string; amount: number }[];
+  learning?: PersonalLearning;
+};
+export const emptyLearning = (): PersonalLearning => ({
+  messagesSeen: 0, typedMessages: 0, voiceMessages: 0,
+  malayalamMessages: 0, manglishMessages: 0, englishMessages: 0,
+  averageWords: 0, preferredReply: "unknown", examples: [], learnedAt: ""
+});
+const words = (s: string) => s.trim().split(/\s+/u).filter(Boolean).length;
+const hasMalayalam = (s: string) => /[\u0D00-\u0D7F]/u.test(s);
+const hasLatin = (s: string) => /[a-z]/i.test(s);
+export function learnFromMessage(text: string, mode: "typed" | "voice", previous?: PersonalLearning): PersonalLearning {
+  const p = { ...emptyLearning(), ...(previous || {}) };
+  const n = p.messagesSeen + 1, count = words(text);
+  const ml = hasMalayalam(text), latin = hasLatin(text);
+  return {
+    ...p, messagesSeen: n,
+    typedMessages: p.typedMessages + (mode === "typed" ? 1 : 0),
+    voiceMessages: p.voiceMessages + (mode === "voice" ? 1 : 0),
+    malayalamMessages: p.malayalamMessages + (ml && !latin ? 1 : 0),
+    manglishMessages: p.manglishMessages + (ml && latin ? 1 : 0),
+    englishMessages: p.englishMessages + (!ml && latin ? 1 : 0),
+    averageWords: Math.round(((p.averageWords * p.messagesSeen) + count) / n),
+    preferredReply: /ചുരുക്കി|short ആയി|brief ആയി|ചെറിയ മറുപടി/i.test(text) ? "short" :
+      /വിശദമായി|detail ആയി|step by step|വിശദീകരി/i.test(text) ? "detailed" : p.preferredReply,
+    examples: [...p.examples, text.slice(0, 240)].slice(-12),
+    learnedAt: new Date().toISOString()
+  };
+}
+const money = (n:number) => "₹" + n.toLocaleString("en-IN");
+export function personalReply(question: string, data: PersonalData): string {
+  const q = question.toLowerCase();
+  const l = { ...emptyLearning(), ...(data.learning || {}) };
+  if (/നിന്റെ പേര്|നിങ്ങളുടെ പേര്|who are you|your name/.test(q)) return "ഞാൻ MIVQO AI ആണ് — ഈ ബ്രൗസറിൽ നിനക്കായി പ്രവർത്തിക്കുന്ന വ്യക്തിഗത അസിസ്റ്റന്റ്.";
+  if (/എന്നെപ്പറ്റി|എന്നെ കുറിച്ച്|എന്തൊക്കെ അറിയാം|what do you know about me/.test(q)) {
+    const p = data.profile;
+    return "ഇതുവരെ ഞാൻ പഠിച്ചിട്ടുള്ളത്:\n" +
+      (p.name ? "പേര്: "+p.name+"\n" : "") +
+      (p.style ? "സ്റ്റൈൽ: "+p.style+"\n" : "") +
+      (p.budget ? "ബജറ്റ്: "+p.budget+"\n" : "") +
+      (p.notes ? "മറ്റ് കുറിപ്പുകൾ: "+p.notes+"\n" : "") +
+      "സംഭാഷണങ്ങൾ: "+l.messagesSeen+" · ടൈപ്പ്: "+l.typedMessages+" · വോയ്സ്: "+l.voiceMessages+
+      "\nഭാഷാ രീതി: മലയാളം "+l.malayalamMessages+", Manglish "+l.manglishMessages+", English "+l.englishMessages+
+      "\nശരാശരി സന്ദേശ ദൈർഘ്യം: "+l.averageWords+" വാക്കുകൾ."+
+      (data.memories.length ? "\nനീ ചേർത്ത ഓർമ്മകൾ: "+data.memories.join("; ") : "");
+  }
+  if (/എന്റെ ശൈലി|എന്റെ സംസാര|എന്റെ ഭാഷ|എങ്ങനെ സംസാരിക്കാറ്/.test(q)) return "നിന്റെ സന്ദേശങ്ങളിൽ നിന്ന് ഭാഷയും വാക്കുകളുടെ നീളവും ഞാൻ പ്രാദേശികമായി കണക്കാക്കുന്നുണ്ട്. ഇപ്പോൾ മലയാളം "+l.malayalamMessages+", Manglish "+l.manglishMessages+", English "+l.englishMessages+" സന്ദേശങ്ങളാണ് കണ്ടത്. ഇഷ്ടമുള്ള മറുപടി ശൈലി: "+(l.preferredReply==="unknown"?"ഇനിയും വ്യക്തമായിട്ടില്ല":l.preferredReply)+".";
+  if (/കടം|തരാനുണ്ട്|കിട്ടാനുണ്ട്|വാങ്ങാനുണ്ട്/.test(q)) {
+    const a=data.debts.filter(x=>x.kind==="they_owe").reduce((s,x)=>s+x.amount-x.paid,0);
+    const b=data.debts.filter(x=>x.kind==="i_owe").reduce((s,x)=>s+x.amount-x.paid,0);
+    return "നിനക്ക് ലഭിക്കാനുള്ളത്: "+money(a)+". നീ നൽകാനുള്ളത്: "+money(b)+". വിശദാംശങ്ങൾ Money Manager-ൽ കാണാം.";
+  }
+  if (/ചെലവ്|വരുമാനം|സേവിങ്|പണം|balance|money/.test(q)) {
+    const s=data.entries.reduce((a,x)=>{a[x.kind]+=x.amount;return a;},{income:0,expense:0,saving:0});
+    return "വരുമാനം "+money(s.income)+", ചെലവ് "+money(s.expense)+", സേവിങ്സ് "+money(s.saving)+". കണക്കിലെ ബാക്കി "+money(s.income-s.expense-s.saving)+".";
+  }
+  if (/റിമൈൻഡർ|ഓർമ്മിപ്പി|എന്തൊക്കെ ചെയ്യാനുണ്ട്|tasks|plan/.test(q)) {
+    const r=data.reminders.filter(x=>!x.done);
+    return r.length ? "പൂർത്തിയാക്കാത്ത ഓർമ്മപ്പെടുത്തലുകൾ:\n"+r.map(x=>"• "+x.title+" — "+new Date(x.when).toLocaleString("ml-IN")).join("\n") : "പൂർത്തിയാക്കാത്ത റിമൈൻഡറുകളില്ല.";
+  }
+  if (/നമസ്കാരം|ഹായ്|ഹലോ|hello|hi\b/.test(q)) return "ഹായ്! പറയൂ, എന്താണ് സഹായം വേണ്ടത്?";
+  if (/ചുരുക്കി|short ആയി|brief ആയി/.test(q)) return "ശരി. ഇനി മറുപടികൾ കഴിയുന്നത്ര ചുരുക്കി നൽകാം.";
+  if (/വിശദമായി|detail ആയി|step by step/.test(q)) return "ശരി. ഇനി ആവശ്യമായിടത്ത് ഘട്ടംഘട്ടമായി വിശദീകരിക്കാം.";
+  return "നീ പറഞ്ഞത് ഞാൻ ഈ ബ്രൗസറിൽ പഠനത്തിനായി സൂക്ഷിച്ചു. ഇപ്പോഴത്തെ എന്റെ Local Intelligence Engine-ന് ഈ ചോദ്യം ഉറപ്പോടെ ഉത്തരം നൽകാൻ കഴിയുന്നില്ല. തെറ്റായ വിവരം ഉണ്ടാക്കുന്നതിനുപകരം അത് തുറന്നുപറയുകയാണ്. നിന്റെ Profile & Memory-യിൽ കൂടുതൽ വിവരങ്ങൾ ചേർത്താൽ വ്യക്തിഗത സഹായം മെച്ചപ്പെടും.";
+}
