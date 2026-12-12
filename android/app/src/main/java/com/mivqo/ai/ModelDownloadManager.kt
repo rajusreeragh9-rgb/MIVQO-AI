@@ -36,7 +36,7 @@ class ModelDownloadManager(private val context: Context) {
         val request = DownloadManager.Request(Uri.parse(MODEL_URL))
             .setTitle("MIVQO AI Offline Model")
             .setDescription("Downloading Qwen 1.5B GGUF model (about 1.12 GB)")
-            .setAllowedNetworkTypes(DownloadManager.Request.NETWORK_WIFI)
+            .setAllowedNetworkTypes(DownloadManager.Request.NETWORK_WIFI or DownloadManager.Request.NETWORK_MOBILE)
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             .setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, MODEL_FILE)
         val id = downloadManager.enqueue(request)
