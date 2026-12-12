@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { FormEvent } from "react";
 import { Activity, Archive, ArrowUp, AudioLines, Bot, Check, ChevronDown, Copy, ImagePlus, Menu, Mic, Moon, Plus, Search, Send, Settings, ShieldCheck, Sparkles, Sun, Trash2, Volume2, VolumeX, X } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, supabaseConfigured } from "./lib/supabase";
