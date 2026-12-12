@@ -28,7 +28,7 @@ import kotlinx.coroutines.delay
 private data class ChatMessage(val fromUser: Boolean, val text: String)
 
 class MainActivity : ComponentActivity() {
-    private val localModel: LocalModelRuntime = UnavailableLocalModelRuntime()
+    private val localModel: LocalModelRuntime by lazy { LlamaCppRuntime() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -38,6 +38,8 @@ class MainActivity : ComponentActivity() {
             var online by remember { mutableStateOf(hasInternet()) }
             var draft by remember { mutableStateOf("") }
             var busy by remember { mutableStateOf(false) }
+            var modelReady by remember { mutableStateOf(false) }
+            var modelLoading by remember { mutableStateOf(false) }
             val modelManager = remember { ModelDownloadManager(this@MainActivity) }
             var modelStatus by remember { mutableStateOf(modelManager.currentStatus()) }
             LaunchedEffect(Unit) {
@@ -133,6 +135,23 @@ class MainActivity : ComponentActivity() {
                                 ) {
                                     Text(if (modelStatus.state == ModelDownloadManager.Status.State.COMPLETE) "Model Downloaded" else "Download Model (Wi-Fi only)")
                                 }
+                                if (modelStatus.state == ModelDownloadManager.Status.State.COMPLETE && !modelReady) {
+                                    Spacer(Modifier.height(6.dp))
+                                    OutlinedButton(
+                                        enabled = !modelLoading,
+                                        onClick = {
+                                            modelLoading = true
+                                            lifecycleScope.launch {
+                                                val loaded = runCatching { localModel.load(modelManager.modelFile().absolutePath) }.getOrDefault(false)
+                                                modelReady = loaded
+                                                modelLoading = false
+                                            }
+                                        }
+                                    ) { Text(if (modelLoading) "Loading model…" else "Load Offline AI") }
+                                }
+                                if (modelReady) {
+                                    Text("Offline AI is loaded in memory.", color = Color(0xFF9BE7B0), style = MaterialTheme.typography.labelSmall)
+                                }
                             }
                         }
                         Spacer(Modifier.height(10.dp))
@@ -166,8 +185,10 @@ class MainActivity : ComponentActivity() {
                                     lifecycleScope.launch {
                                         val response = if (online) {
                                             "Online AI സേവനം ഇനിയും കണക്ട് ചെയ്തിട്ടില്ല. ഇപ്പോൾ യഥാർത്ഥ മറുപടി നൽകാൻ കഴിയില്ല."
+                                        } else if (modelReady) {
+                                            runCatching { localModel.generate(question) }.getOrElse { "Offline AI-യിൽ പിശക് സംഭവിച്ചു: " + (it.message ?: "unknown error") }
                                         } else {
-                                            "Offline AI Model ഇപ്പോഴും ഇൻസ്റ്റാൾ ചെയ്തിട്ടില്ല. Model ചേർത്ത ശേഷം ഇന്റർനെറ്റ് ഇല്ലാതെയും മറുപടി നൽകാം."
+                                            "Offline AI Model ലോഡ് ചെയ്തിട്ടില്ല. Model ഡൗൺലോഡ് ചെയ്ത് Load Offline AI അമർത്തുക."
                                         }
                                         messages.add(ChatMessage(false, response))
                                         persist(messages, prefs)
