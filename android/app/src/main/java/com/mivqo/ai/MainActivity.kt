@@ -83,7 +83,7 @@ class MainActivity : ComponentActivity() {
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.weight(1f)) {
                                 Text("MIVQO AI", style = MaterialTheme.typography.titleLarge, color = Color(0xFFB9F4C8))
-                                Text(if (online) "ONLINE • Cloud AI setup pending" else "OFFLINE • Local model not installed", style = MaterialTheme.typography.labelSmall, color = if (online) Color(0xFF8BD6A2) else Color(0xFFFFC078))
+                                Text(if (modelReady) "LOCAL AI READY" else if (modelStatus.state == ModelDownloadManager.Status.State.COMPLETE) "MODEL DOWNLOADED • LOAD TO START" else if (online) "ONLINE • Cloud AI setup pending" else "OFFLINE • Download local model", style = MaterialTheme.typography.labelSmall, color = if (modelReady) Color(0xFF8BD6A2) else Color(0xFFFFC078))
                             }
                             Text("8 GB", color = Color.Gray, style = MaterialTheme.typography.labelSmall)
                         }
@@ -107,7 +107,7 @@ class MainActivity : ComponentActivity() {
                                         ModelDownloadManager.Status.State.QUEUED -> "ഡൗൺലോഡ് ക്യൂവിലാണ്. Wi-Fi കണക്ഷൻ ലഭിക്കുമ്പോൾ തുടങ്ങും."
                                         ModelDownloadManager.Status.State.DOWNLOADING -> "ഡൗൺലോഡ് നടക്കുന്നു: ${modelStatus.progressPercent}%"
                                         ModelDownloadManager.Status.State.PAUSED -> "ഡൗൺലോഡ് താൽക്കാലികമായി നിർത്തിയിരിക്കുന്നു."
-                                        ModelDownloadManager.Status.State.COMPLETE -> "Model ഫയൽ ഡൗൺലോഡ് പൂർത്തിയായി. AI inference engine ഇനിയും ബന്ധിപ്പിക്കേണ്ടതുണ്ട്."
+                                        ModelDownloadManager.Status.State.COMPLETE -> "Model ഫയൽ ഡൗൺലോഡ് പൂർത്തിയായി. Load Offline AI അമർത്തി പ്രവർത്തിപ്പിക്കുക."
                                         ModelDownloadManager.Status.State.FAILED -> "ഡൗൺലോഡ് പരാജയപ്പെട്ടു. വീണ്ടും ശ്രമിക്കാം."
                                     },
                                     color = Color(0xFFD4E5D8), style = MaterialTheme.typography.bodySmall
@@ -183,10 +183,10 @@ class MainActivity : ComponentActivity() {
                                     persist(messages, prefs)
                                     busy = true
                                     lifecycleScope.launch {
-                                        val response = if (online) {
-                                            "Online AI സേവനം ഇനിയും കണക്ട് ചെയ്തിട്ടില്ല. ഇപ്പോൾ യഥാർത്ഥ മറുപടി നൽകാൻ കഴിയില്ല."
-                                        } else if (modelReady) {
-                                            runCatching { localModel.generate(question) }.getOrElse { "Offline AI-യിൽ പിശക് സംഭവിച്ചു: " + (it.message ?: "unknown error") }
+                                        val response = if (modelReady) {
+                                            runCatching { localModel.generate(question) }.getOrElse { "Local AI error: " + (it.message ?: "unknown error") }
+                                        } else if (online) {
+                                            "Online AI സേവനം ഇനിയും കണക്ട് ചെയ്തിട്ടില്ല. Offline model ഡൗൺലോഡ് ചെയ്ത് Load Offline AI ഉപയോഗിക്കാം."
                                         } else {
                                             "Offline AI Model ലോഡ് ചെയ്തിട്ടില്ല. Model ഡൗൺലോഡ് ചെയ്ത് Load Offline AI അമർത്തുക."
                                         }
