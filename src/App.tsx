@@ -35,6 +35,12 @@ export default function App() {
   const bottomRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const messagesRef = useRef(messages);
+  const activeIdRef = useRef(activeId);
+  const busyRef = useRef(busy);
+  messagesRef.current = messages;
+  activeIdRef.current = activeId;
+  busyRef.current = busy;
 
   useEffect(() => {
     if (!supabase) {
@@ -114,12 +120,12 @@ export default function App() {
     setDraft("");
     setAttachment(null);
 
-    const history = messages
+    const history = messagesRef.current
       .filter(m => m.id !== "welcome")
       .slice(-8)
       .map(m => ({ role: m.role, content: m.content }));
 
-    let conversationId = activeId;
+    let conversationId = activeIdRef.current;
     let conversationPromise: PromiseLike<string> | null = null;
     let userSavePromise: Promise<void> | null = null;
     const requestStarted = performance.now();
@@ -140,6 +146,7 @@ export default function App() {
           if (error || !data) throw new Error(error?.message ?? "Chat create failed");
           setChats(old => [data, ...old.filter(chat => chat.id !== data.id)]);
           setActiveId(data.id);
+          activeIdRef.current = data.id;
           return data.id as string;
         })();
       }
@@ -272,7 +279,7 @@ export default function App() {
     rec.onend = () => setListening(false); recognitionRef.current = rec; setListening(true); rec.start();
   }
   function startVoiceConversationListening() {
-    if (!voiceModeRef.current || busy) return;
+    if (!voiceModeRef.current || busyRef.current) return;
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!Recognition) {
       setNotice("ഈ browser-ൽ Voice Conversation പിന്തുണയില്ല. Chrome ഉപയോഗിക്കുക.");
