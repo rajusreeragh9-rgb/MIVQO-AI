@@ -69,7 +69,7 @@ export function extractUserName(message: string): string | null {
   const match = value.match(/^(?:(?:ente|എന്റെ)\s+(?:peru|പേര്)|my\s+name\s+is|i\s+am|i'm|njan|ഞാൻ)\s+(.+)$/i);
   if (!match) return null;
   let candidate = match[1].trim().replace(/\s+/g, " ");
-  candidate = candidate.replace(/\s+(?:aanu|aane|ennanu|ennu|ആണ്)$/i, "").trim();
+  candidate = candidate.replace(/\s+(?:aanu|aane|ennanu|ennu|ആണ്|എന്നാണ്|എന്നാ)$/i, "").trim();
   if (!isValidName(candidate)) return null;
   return candidate.split(" ").map(part => part.charAt(0).toLocaleUpperCase("en-US") + part.slice(1)).join(" ");
 }
