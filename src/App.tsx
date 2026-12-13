@@ -50,8 +50,6 @@ export default function App(){
       ?"ശരി, ഇത് ഞാൻ ഈ ബ്രൗസറിൽ ഓർമ്മിക്കാൻ സൂക്ഷിച്ചു: "+learnedFact
       :"ശരി, നീ പറഞ്ഞ കാര്യം ശ്രദ്ധയിൽ വെക്കാം. പിന്നീട് അതിനെ അടിസ്ഥാനമാക്കി മറുപടി നൽകാം.";
     }else{
-     const profile=[data.profile.name,data.profile.style,data.profile.budget,data.profile.notes].filter(Boolean).join(" | ");
-     const context=[...data.memories,...(profile?["Profile: "+profile]:[])].join("\n").slice(0,6000);
      const turns=history.filter(m=>m.role==="user"||m.role==="assistant").slice(-10).map(m=>({role:m.role,content:m.content}));
      answer=conversationalReply(q,{profile:data.profile,memories:data.memories,reminders:data.reminders,debts:data.debts,entries:data.entries,learning:learned},turns);
      if(!answer)answer="AI-യിൽ നിന്ന് മറുപടി ലഭിച്ചില്ല. വീണ്ടും ശ്രമിക്കൂ.";
