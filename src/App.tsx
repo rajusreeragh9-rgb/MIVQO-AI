@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Archive, ArrowUp, Bell, Bot, Check, Moon, Plus, ShieldCheck, Sparkles, Sun, Trash2, Wallet } from "lucide-react";
-import { emptyLearning, extractUserName, isValidName, learnFromMessage, learnFromStatement, personalReply } from "./local-ai";
+import { emptyLearning, extractUserName, isValidName, learnFromMessage, learnFromStatement } from "./local-ai";
+import { conversationalReply, extractSituationFact } from "./conversation-engine";
 type Msg={id:string;role:"user"|"assistant";content:string};
 type Reminder={id:string;title:string;when:string;done:boolean};
 type Debt={id:string;person:string;kind:"they_owe"|"i_owe";amount:number;paid:number;due:string};
@@ -21,8 +22,43 @@ export default function App(){
  async function addReminder(e:FormEvent){e.preventDefault();if(!remTitle.trim()||!remWhen)return;if("Notification"in window&&Notification.permission==="default")await Notification.requestPermission();const item={id:uid(),title:remTitle.trim(),when:new Date(remWhen).toISOString(),done:false};setData(d=>({...d,reminders:[...d.reminders,item]}));setRemTitle("");setRemWhen("");}
  function addDebt(e:FormEvent){e.preventDefault();const n=Number(debtAmount);if(!person.trim()||n<=0)return;setData(d=>({...d,debts:[...d.debts,{id:uid(),person:person.trim(),kind:debtKind,amount:n,paid:0,due:debtDue}]}));setPerson("");setDebtAmount("");setDebtDue("");}
  function addEntry(e:FormEvent){e.preventDefault();const n=Number(entryAmount);if(!entryTitle.trim()||n<=0)return;setData(d=>({...d,entries:[...d.entries,{id:uid(),kind:entryKind,title:entryTitle.trim(),amount:n}]}));setEntryTitle("");setEntryAmount("");}
- function localReply(q:string){return personalReply(q,data,data.messages)}
- async function send(e?:FormEvent){e?.preventDefault();const q=draft.trim();if(!q||busy)return;const learned=learnFromMessage(q,"typed",data.learning);const learnedName=extractUserName(q);setData(d=>({...d,learning:learned,profile:learnedName?{...d.profile,name:learnedName}:d.profile,messages:[...d.messages,{id:uid(),role:"user",content:q}]}));setDraft("");setBusy(true);try{let answer:string;if(learnedName){answer="ശരി, "+learnedName+" എന്ന പേര് നിന്റെ Profile-ൽ ഈ ബ്രൗസറിൽ സൂക്ഷിച്ചു. ഇനി നിന്റെ പേര് ചോദിച്ചാൽ ഞാൻ പറയാം.";}else{const learnedFact=learnFromStatement(q);if(learnedFact){setData(d=>({...d,memories:[...d.memories.filter(x=>x!==learnedFact),learnedFact]}));answer="ഇത് ഞാൻ പഠിച്ച് ഈ ബ്രൗസറിൽ സൂക്ഷിച്ചു: "+learnedFact;}else{answer=localReply(q);}}setData(d=>({...d,messages:[...d.messages,{id:uid(),role:"assistant",content:answer}]}));}catch(err){setData(d=>({...d,messages:[...d.messages,{id:uid(),role:"assistant",content:"മറുപടി ലഭിച്ചില്ല: "+(err instanceof Error?err.message:"Error")}]}));}finally{setBusy(false);}}
+
+ async function send(e?:FormEvent){
+  e?.preventDefault();
+  const q=draft.trim();
+  if(!q||busy)return;
+  const learned=learnFromMessage(q,"typed",data.learning);
+  const learnedName=extractUserName(q);
+  const userTurn:Msg={id:uid(),role:"user",content:q};
+  const history=[...data.messages,userTurn];
+  setData(d=>({...d,learning:learned,profile:learnedName?{...d.profile,name:learnedName}:d.profile,messages:[...d.messages,userTurn]}));
+  setDraft("");
+  setBusy(true);
+  try{
+   let answer:string;
+   let replyData=data;
+   if(learnedName){
+    answer="ശരി, "+learnedName+" എന്ന പേര് നിന്റെ Profile-ൽ ഈ ബ്രൗസറിൽ സൂക്ഷിച്ചു. ഇനി സംഭാഷണത്തിൽ അത് ഉപയോഗിക്കാം.";
+   }else{
+    const learnedFact=learnFromStatement(q);
+    const situationFact=learnedFact?null:extractSituationFact(q);
+    const fact=learnedFact||situationFact;
+    if(fact){
+     const memories=[...data.memories.filter(x=>x!==fact),fact];
+     setData(d=>({...d,memories}));
+     replyData={...data,memories};
+     answer=learnedFact
+      ?"ശരി, ഇത് ഞാൻ ഈ ബ്രൗസറിൽ ഓർമ്മിക്കാൻ സൂക്ഷിച്ചു: "+learnedFact
+      :"ശരി, നീ പറഞ്ഞ കാര്യം ശ്രദ്ധയിൽ വെക്കാം. പിന്നീട് അതിനെ അടിസ്ഥാനമാക്കി മറുപടി നൽകാം.";
+    }else{
+     answer=conversationalReply(q,replyData,history);
+    }
+   }
+   setData(d=>({...d,messages:[...d.messages,{id:uid(),role:"assistant",content:answer}]}));
+  }catch(err){
+   setData(d=>({...d,messages:[...d.messages,{id:uid(),role:"assistant",content:"മറുപടി തയ്യാറാക്കുമ്പോൾ ഒരു പ്രശ്നമുണ്ടായി: "+(err instanceof Error?err.message:"Error")}]}));
+  }finally{setBusy(false);}
+ }
  const nav=[{id:"chat",label:"AI Chat",icon:Bot},{id:"planner",label:"Planner & Reminders",icon:Bell},{id:"money",label:"Money Manager",icon:Wallet},{id:"profile",label:"Profile & Memory",icon:Archive}];
  return <div className={dark?"app dark":"app light"}><aside className="sidebar"><div className="brand"><div className="brand-mark"><Sparkles/></div><div><strong>JARVIS</strong><small>PRIVATE PERSONAL ASSISTANT</small></div></div><div className="model-card"><span>Local Intelligence Core</span><small>സ്വന്തം കോഡ് · മോഡൽ ഇല്ല · API ഇല്ല</small></div><button className="new-chat-btn" onClick={()=>{setTab("chat");setData(d=>({...d,messages:[{id:uid(),role:"assistant",content:"നമസ്കാരം! ഞാൻ JARVIS ആണ്. എന്താണ് സഹായം വേണ്ടത്?"}]}));}}><Plus size={16}/> പുതിയ ചാറ്റ്</button><nav>{nav.map(n=><button key={n.id} className={tab===n.id?"nav-item active":"nav-item"} onClick={()=>setTab(n.id)}><n.icon size={18}/>{n.label}</button>)}</nav><div className="sidebar-bottom"><ShieldCheck size={16}/>എല്ലാ പഠനവും ഈ ബ്രൗസറിൽ മാത്രം</div></aside><main className="main"><header className="topbar"><div><strong>{nav.find(n=>n.id===tab)?.label}</strong><span className="status">Local-first · {"Memory active"}</span></div><button className="icon-btn" onClick={()=>setDark(!dark)}>{dark?<Sun/>:<Moon/>}</button></header>
  {tab==="chat"&&<section className="chat-page"><div className="messages">{data.messages.map(m=><article className={"message "+m.role} key={m.id}><div className="message-avatar">{m.role==="assistant"?<Sparkles size={16}/>:"R"}</div><div className="message-body"><div className="message-name">{m.role==="assistant"?"JARVIS":"നിങ്ങൾ"}</div><div className="message-text">{m.content}</div></div></article>)}{busy&&<div className="typing">JARVIS തയ്യാറെടുക്കുന്നു…</div>}<div ref={bottom}/></div><form className="composer" onSubmit={send}><textarea value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Message JARVIS… മലയാളത്തിലോ Manglish-ലോ ചോദിക്കൂ" rows={2}/><button className="send-btn" disabled={busy||!draft.trim()}><ArrowUp/></button></form><p className="hint">Chat-only mode · പുറത്തെ AI സേവനങ്ങളിലേക്ക് ചോദ്യങ്ങൾ അയക്കില്ല. JARVIS പഠിച്ച വിവരങ്ങൾ ഈ ബ്രൗസറിൽ സൂക്ഷിക്കുന്നു.</p></section>}
