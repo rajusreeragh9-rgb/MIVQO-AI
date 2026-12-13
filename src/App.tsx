@@ -3,7 +3,7 @@ import type { FormEvent } from "react";
 import { Archive, ArrowUp, Bell, Bot, Check, Moon, Plus, ShieldCheck, Sparkles, Sun, Trash2, Wallet } from "lucide-react";
 import { emptyLearning, extractUserName, isValidName, learnFromMessage, learnFromStatement } from "./local-ai";
 import { conversationalReply, extractSituationFact } from "./conversation-engine";
-import { BrowserAI, LOCAL_MODEL_ID } from "./browser-ai";
+import { BrowserAI } from "./browser-ai";
 type Msg={id:string;role:"user"|"assistant";content:string};
 type Reminder={id:string;title:string;when:string;done:boolean};
 type Debt={id:string;person:string;kind:"they_owe"|"i_owe";amount:number;paid:number;due:string};
