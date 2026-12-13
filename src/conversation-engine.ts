@@ -1,4 +1,5 @@
 import { canonicalizeMessage, personalReply, type PersonalData } from "./local-ai";
+import { retrieveLearnedAnswer } from "./intelligence-engine";
 
 type Turn = { role: "user" | "assistant"; content: string };
 const clean = (value: string) => value.normalize("NFC").toLocaleLowerCase("en-IN")
@@ -160,6 +161,10 @@ export function conversationalReply(question: string, data: PersonalData, histor
   const direct = personalReply(question, data, prior);
   const unknown = "ഈ ചോദ്യം മനസ്സിലാക്കാൻ ആവശ്യമായ വ്യക്തമായ വിവരം ഇപ്പോഴത്തെ local engine-ൽ ഇല്ല. തെറ്റായ മറുപടി ഉണ്ടാക്കില്ല. കുറച്ച് കൂടി വിശദമായി ചോദിക്കാമോ?";
   if (direct !== unknown) return direct;
+
+  // Learn from prior successful turns using TF-IDF + fuzzy similarity.
+  const learned = retrieveLearnedAnswer(question, prior);
+  if (learned) return learned;
 
   // Carry a detail forward only when the current message clearly answers the previous topic.
   if (has(normalized, [/ബജറ്റ്|budget|₹\s?\d|\d+\s*(?:രൂപ|rupees)/]) &&
