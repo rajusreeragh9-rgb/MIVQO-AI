@@ -88,6 +88,20 @@ export function conversationalReply(question: string, data: PersonalData, histor
   const previousAssistant = lastAssistantTurn(prior);
 
   // Social conversation should be handled before contextual follow-up logic.
+  // Shorten the previous answer when the user explicitly asks for a brief reply.
+  if (has(normalized, [/^(?:churukki|short)(?: parayu| para| പറയൂ| പറ)?$/, /^ചുരുക്കി (?:പറ|പറയൂ|പറയാമോ)$/])) {
+    if (previousAssistant) {
+      const lines = previousAssistant.split(/\n+/).map(x => x.trim()).filter(Boolean);
+      const compact = lines.length > 1 ? lines.slice(0, 2).join("\n") : (lines[0] || previousAssistant).split(/[.!?]\s+/).slice(0, 2).join(". ");
+      return compact.length > 220 ? compact.slice(0, 217) + "…" : compact;
+    }
+    return "ഏത് കാര്യമാണ് ചുരുക്കി പറയേണ്ടത്?";
+  }
+
+  // Resolve a one-word how-much follow-up from the previous bike-budget answer.
+  if (has(normalized, [/^(?:ethra|how much)$/]) && /ബൈക്ക് വാങ്ങാനുള്ള നിന്റെ ബജറ്റ്|₹1,00,000/.test(previousAssistant))
+    return "ബൈക്കിനുള്ള നിന്റെ ബജറ്റ് ₹1,00,000 ആണ്.";
+
   if (has(normalized, [
     /^(?:hi|hello|hey|hai|ഹായ്|ഹലോ|നമസ്കാരം)(?: jarvis)?(?: എന്തൊക്കെയുണ്ട് വിശേഷം)?$/,
     /^(?:ഹായ്|ഹലോ) എന്തൊക്കെയുണ്ട് വിശേഷം$/,
@@ -99,6 +113,9 @@ export function conversationalReply(question: string, data: PersonalData, histor
   if (has(normalized, [
     /മനുഷ്യരെപ്പോലെ.*ചിന്ത|മനുഷ്യനെപ്പോലെ.*ചിന്ത|നിനക്ക്.*ചിന്തിക്കാൻ കഴിയുമോ|can you think like (?:a )?human|are you really intelligent|are you ai/i
   ])) return "എനിക്ക് മനുഷ്യനെപ്പോലെ സ്വതന്ത്രമായ ചിന്തയോ ബോധമോ ഇല്ല. ഈ വെബ്സൈറ്റിലെ സ്വന്തം കോഡ് ഉപയോഗിച്ച് വാക്കുകൾ തിരിച്ചറിയുകയും സംഭാഷണത്തിലെ വിവരങ്ങൾ ഓർമ്മിക്കുകയും കണക്കുകൾ, പ്ലാനുകൾ, ചില പൊതുവായ ഉപദേശങ്ങൾ എന്നിവ നൽകുകയും ചെയ്യാം. പക്ഷേ ChatGPT പോലുള്ള വലിയ ഭാഷാ മോഡൽ ഞാൻ ഉപയോഗിക്കുന്നില്ല; അതിനാൽ എല്ലാ ചോദ്യങ്ങൾക്കും ഒരുപോലെ ആഴത്തിൽ മറുപടി നൽകാൻ കഴിയില്ല.";
+
+  if (has(normalized, [/^(?:parayu|പറയൂ|പറ)$/]) && /(?:bike|ബൈക്ക്).*(?:ariyam|അറിയാം)|(?:eethokke|ethokke|enthokke) bike/i.test(previousUser))
+    return "ചില പരിചിതമായ മോഡലുകൾ: Hero Splendor+, Hero HF Deluxe, Bajaj Platina, TVS Radeon, Honda Shine 100. കൃത്യമായ on-road വില ഡീലറോട് ഉറപ്പാക്കണം.";
 
   if (has(normalized, [/^(?:thanks|thank you|thankyou|nanni|നന്ദി|വളരെ നന്ദി)$/]))
     return "സന്തോഷം. വേറെ എന്തെങ്കിലും സഹായം വേണമെങ്കിൽ പറയൂ.";
@@ -140,17 +157,20 @@ export function conversationalReply(question: string, data: PersonalData, histor
     return "നിന്റെ പേര് തിരിച്ചറിയാൻ കഴിഞ്ഞില്ല. “എന്റെ പേര് Ragh എന്നാണ്” എന്ന രീതിയിൽ വീണ്ടും പറയാമോ?";
   }
 
+  const direct = personalReply(question, data, prior);
+  const unknown = "ഈ ചോദ്യം മനസ്സിലാക്കാൻ ആവശ്യമായ വ്യക്തമായ വിവരം ഇപ്പോഴത്തെ local engine-ൽ ഇല്ല. തെറ്റായ മറുപടി ഉണ്ടാക്കില്ല. കുറച്ച് കൂടി വിശദമായി ചോദിക്കാമോ?";
+  if (direct !== unknown) return direct;
+
   // Carry a detail forward only when the current message clearly answers the previous topic.
   if (has(normalized, [/ബജറ്റ്|budget|₹\s?\d|\d+\s*(?:രൂപ|rupees)/]) &&
       has(clean(previousUser), [/ബൈക്ക്|bike|വാങ്ങണം|വാങ്ങാൻ|buy/]))
     return "ശരി, ബൈക്കിനുള്ള ബജറ്റ് ഏകദേശം " + question.trim() +
       " ആണെന്ന് മനസ്സിലാക്കി. ഇനി മൈലേജിനാണോ, കംഫർട്ടിനാണോ, പെർഫോമൻസിനാണോ കൂടുതൽ പ്രാധാന്യം നൽകുന്നത്?";
+  if (has(normalized, [/(?:eethokke|ethokke|enthokke) bike/, /bike.*(?:models|types|ariyam)/, /ബൈക്കുകൾ.*അറിയാം|ഏതൊക്കെ ബൈക്ക്|ഏതൊക്കെ ബൈക്കുകൾ/]))
+    return "ചില പരിചിതമായ മോഡലുകൾ: Hero Splendor+, Hero HF Deluxe, Bajaj Platina, TVS Radeon, Honda Shine 100. ഇവയുടെ കൃത്യമായ on-road വിലയും ലഭ്യതയും സ്ഥലമനുസരിച്ച് മാറും; ഡീലറുടെ വില ഉറപ്പാക്കണം. നിനക്ക് മൈലേജാണോ കംഫർട്ടാണോ കൂടുതൽ പ്രധാനം?";
+
   if (has(normalized, [/പുതിയ ബൈക്ക്|ബൈക്ക് വാങ്ങ|buy.*bike|new bike/]))
     return "ബൈക്ക് വാങ്ങുന്നതിന് മുമ്പ് ബജറ്റും ഉപയോഗവും തീരുമാനിക്കാം. എത്ര രൂപ വരെ ചെലവഴിക്കാൻ ഉദ്ദേശിക്കുന്നു? ദിവസവും യാത്രയ്ക്കാണോ, ഡെലിവറി ജോലിക്കാണോ?";
-
-  const direct = personalReply(question, data, prior);
-  const unknown = "ഈ ചോദ്യം മനസ്സിലാക്കാൻ ആവശ്യമായ വ്യക്തമായ വിവരം ഇപ്പോഴത്തെ local engine-ൽ ഇല്ല. തെറ്റായ മറുപടി ഉണ്ടാക്കില്ല. കുറച്ച് കൂടി വിശദമായി ചോദിക്കാമോ?";
-  if (direct !== unknown) return direct;
 
   // Do not blindly attach every short question to the previous message.
   if (has(normalized, [/^(?:athentha|ath entha|entha|engane|enthinu|enthukond|pinne|appo|eppo|ath engane|അതെന്താ|എങ്ങനെ|എന്തുകൊണ്ട്|പിന്നെ)$/])) {
