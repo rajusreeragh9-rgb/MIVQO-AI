@@ -132,7 +132,7 @@ export function personalReply(question: string, data: PersonalData, history: { r
     return savedName ? "നീ " + savedName + " ആണ്. Profile-ൽ സൂക്ഷിച്ചിരിക്കുന്ന വിവരമനുസരിച്ചാണ് ഞാൻ പറയുന്നത്." :
       "നിന്റെ പേര് ഇപ്പോൾ Profile-ൽ ഇല്ല. Profile-ൽ പേര് ചേർത്താൽ അത് ഉപയോഗിച്ച് മറുപടി നൽകാം.";
 
-  if (matches(/what do you know about me|tell me about myself|എന്നെപ്പറ്റി|എന്നെ കുറിച്ച്|എന്തൊക്കെ അറിയാം/)) {
+  if (matches(/what do you know about me|tell me about myself|എന്നെപ്പറ്റി|എന്നെ കുറിച്ച്|എന്നെക്കുറിച്ച്|എന്തൊക്കെ അറിയാം|എന്തൊക്കെയാണ് അറിയാവുന്നത്/)) {
     const p = data.profile;
     const details = [savedName ? "പേര്: " + savedName : "", p.style ? "സ്റ്റൈൽ: " + p.style : "",
       p.budget ? "ബജറ്റ്: " + p.budget : "", p.notes ? "മറ്റ് കുറിപ്പുകൾ: " + p.notes : "", ...data.memories].filter(Boolean);
@@ -195,11 +195,8 @@ export function personalReply(question: string, data: PersonalData, history: { r
       "പൂർത്തിയാക്കാത്ത റിമൈൻഡറുകളില്ല.";
   }
 
-  const matchedMemory = data.memories.find(x => {
-    const terms = x.toLocaleLowerCase("en-IN").split(/[\s:]+/).filter(t => t.length > 2);
-    return terms.some(t => q.includes(t));
-  });
-  if (matchedMemory) return "നീ മുമ്പ് സൂക്ഷിക്കാൻ പറഞ്ഞ വിവരം: " + matchedMemory;
+  // Avoid fuzzy memory matches: common words such as "today" or "I" must
+  // never cause an unrelated old memory to become the answer.
   if (matches(/^(?:help|sahayam|സഹായം)$/))
     return "എന്ത് സഹായമാണ് വേണ്ടത്? ഉദാഹരണത്തിന് Profile, Memory, Reminder, Money Manager, കണക്കുകൾ എന്നിവയിൽ സഹായിക്കാം.";
   return "ഈ ചോദ്യം മനസ്സിലാക്കാൻ ആവശ്യമായ വ്യക്തമായ വിവരം ഇപ്പോഴത്തെ local engine-ൽ ഇല്ല. തെറ്റായ മറുപടി ഉണ്ടാക്കില്ല. കുറച്ച് കൂടി വിശദമായി ചോദിക്കാമോ?";
