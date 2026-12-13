@@ -125,7 +125,7 @@ export function personalReply(question: string, data: PersonalData, history: { r
     return "എന്റെ പേര് JARVIS എന്നാണ്. ഞാൻ ഈ വെബ്സൈറ്റിൽ പ്രവർത്തിക്കുന്ന നിന്റെ സ്വകാര്യ അസിസ്റ്റന്റാണ്.";
 
   if (matches(/^ente peru (?:parayu|tell|say)$/, /^ente peru (?:entha|enthaa|etha|ethaa)$/,
-    /^(?:what is|whats) my name$/, /^my name entha$/, /എന്റെ പേര് പറയൂ|എന്റെ പേര് പറ|എന്റെ പേരെന്താ|എന്റെ പേര് എന്താ/))
+    /^(?:what is|whats) my name$/, /^my name entha$/, /എന്റെ പേര് പറയൂ|എന്റെ പേര് പറ|എന്റെ പേരെന്താ|എന്റെ പേര് എന്താ|എന്റെ പേര് എന്താണ്/))
     return savedName ? "നിന്റെ പേര് " + savedName + " എന്നാണ്." : "നിന്റെ പേര് ഇപ്പോൾ Profile-ൽ ചേർത്തിട്ടില്ല. Profile-ൽ പേര് ചേർക്കാം, അല്ലെങ്കിൽ “എന്റെ പേര് Ragh” എന്ന് പറയാം.";
 
   if (matches(/^njan aara$/, /^(?:who am i|who i am)$/, /ഞാൻ ആരാണ്|ഞാനാരാണ്/))
