@@ -34,7 +34,7 @@ const manglishAliases: Record<string, string> = {
   ninakk: "ninakku", ninkk: "ninakku", ninaku: "ninakku",
   enthoke: "enthokke", enthokey: "enthokke", patum: "pattum",
   aaraan: "aara", aaranu: "aara", paray: "parayu",
-  para: "parayu", sheri: "seri", sherii: "seri",
+  para: "parayu", pari: "parayu", sheri: "seri", sherii: "seri", ethra: "ethra",
   ooho: "oho", ohho: "oho", aaha: "aha"
 };
 export function canonicalizeMessage(input: string): string {
@@ -142,6 +142,9 @@ export function personalReply(question: string, data: PersonalData, history: { r
     return budget ? "ബൈക്ക് വാങ്ങാനുള്ള നിന്റെ ബജറ്റ് " + budget.replace(/^ബജറ്റ്: ബൈക്ക്\s*/, "") + " ആണ്." :
       "ബൈക്കിനുള്ള ബജറ്റ് Memory-യിൽ ഇതുവരെ സൂക്ഷിച്ചിട്ടില്ല.";
   }
+
+  if (matches(/^(?:chatgpt|chat gpt) aara$/, /^(?:what is|whats) chatgpt$/, /chatgpt.*(?:ആരാണ്|എന്താണ്)|ചാറ്റ്ജിപിടി.*(?:ആരാണ്|എന്താണ്)/))
+    return "ChatGPT എന്നത് OpenAI വികസിപ്പിച്ച AI സഹായിയാണ്. ചോദ്യങ്ങൾക്ക് മറുപടി നൽകാനും എഴുതാനും പഠിക്കാനും കോഡ് തയ്യാറാക്കാനും സഹായിക്കും.";
 
   if (matches(/what do you know about me|tell me about myself|എന്നെപ്പറ്റി|എന്നെ കുറിച്ച്|എന്നെക്കുറിച്ച്|എന്തൊക്കെ അറിയാം|എന്തൊക്കെയാണ് അറിയാവുന്നത്/)) {
     const p = data.profile;
