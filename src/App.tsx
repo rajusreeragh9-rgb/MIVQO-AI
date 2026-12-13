@@ -44,7 +44,7 @@ export default function App(){
     const situationFact=learnedFact?null:extractSituationFact(q);
     const fact=learnedFact||situationFact;
     if(fact){
-     const memories=[...data.memories.filter(x=>x!==fact),fact];
+     const category=fact.startsWith("വെബ്സൈറ്റ്:")?"വെബ്സൈറ്റ്:":fact.startsWith("ബജറ്റ്: ബൈക്ക്")?"ബജറ്റ്: ബൈക്ക്":fact.startsWith("ഇഷ്ടം:")?"ഇഷ്ടം:":fact.startsWith("വിവരം:")?"വിവരം:":"";const memories=[...data.memories.filter(x=>category?!x.startsWith(category):x!==fact),fact];
      setData(d=>({...d,memories}));
      replyData={...data,memories};
      answer=learnedFact

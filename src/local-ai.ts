@@ -66,10 +66,10 @@ export function learnFromMessage(text: string, mode: "typed" | "voice", previous
 }
 export function extractUserName(message: string): string | null {
   const value = canonicalizeMessage(message).replace(/[.!?,،؛:]+$/g, "").trim();
-  const match = value.match(/^(?:(?:ente)\s+(?:peru)|my\s+name\s+is|i\s+am|i'm|njan)\s+(.+)$/i);
+  const match = value.match(/^(?:(?:ente|എന്റെ)\s+(?:peru|പേര്)|my\s+name\s+is|i\s+am|i'm|njan|ഞാൻ)\s+(.+)$/i);
   if (!match) return null;
   let candidate = match[1].trim().replace(/\s+/g, " ");
-  candidate = candidate.replace(/\s+(?:aanu|aane|ennanu|ennu|ആണ്)$/i, "").trim();
+  candidate = candidate.replace(/\s+(?:aanu|aane|ennanu|ennu|ആണ്|എന്നാണ്|എന്നാ)$/i, "").trim();
   if (!isValidName(candidate)) return null;
   return candidate.split(" ").map(part => part.charAt(0).toLocaleUpperCase("en-US") + part.slice(1)).join(" ");
 }
@@ -125,12 +125,23 @@ export function personalReply(question: string, data: PersonalData, history: { r
     return "എന്റെ പേര് JARVIS എന്നാണ്. ഞാൻ ഈ വെബ്സൈറ്റിൽ പ്രവർത്തിക്കുന്ന നിന്റെ സ്വകാര്യ അസിസ്റ്റന്റാണ്.";
 
   if (matches(/^ente peru (?:parayu|tell|say)$/, /^ente peru (?:entha|enthaa|etha|ethaa)$/,
-    /^(?:what is|whats) my name$/, /^my name entha$/, /എന്റെ പേര് പറയൂ|എന്റെ പേര് പറ|എന്റെ പേരെന്താ|എന്റെ പേര് എന്താ/))
+    /^(?:what is|whats) my name$/, /^my name entha$/, /എന്റെ പേര് പറയൂ|എന്റെ പേര് പറ|എന്റെ പേരെന്താ|എന്റെ പേര് എന്താ|എന്റെ പേര് എന്താണ്/))
     return savedName ? "നിന്റെ പേര് " + savedName + " എന്നാണ്." : "നിന്റെ പേര് ഇപ്പോൾ Profile-ൽ ചേർത്തിട്ടില്ല. Profile-ൽ പേര് ചേർക്കാം, അല്ലെങ്കിൽ “എന്റെ പേര് Ragh” എന്ന് പറയാം.";
 
   if (matches(/^njan aara$/, /^(?:who am i|who i am)$/, /ഞാൻ ആരാണ്|ഞാനാരാണ്/))
     return savedName ? "നീ " + savedName + " ആണ്. Profile-ൽ സൂക്ഷിച്ചിരിക്കുന്ന വിവരമനുസരിച്ചാണ് ഞാൻ പറയുന്നത്." :
       "നിന്റെ പേര് ഇപ്പോൾ Profile-ൽ ഇല്ല. Profile-ൽ പേര് ചേർത്താൽ അത് ഉപയോഗിച്ച് മറുപടി നൽകാം.";
+
+  if (matches(/^(?:എന്റെ|ente)\s+(?:വെബ്സൈറ്റിന്റെ|website)\s+(?:പേര്|name)\s+(?:എന്താണ്|entha|enthaa)|^(?:what is|whats) my website(?:'s name)?$/)) {
+    const site = data.memories.find(x => x.startsWith("വെബ്സൈറ്റ്:"));
+    return site ? "നിന്റെ വെബ്സൈറ്റിന്റെ പേര് " + site.replace(/^വെബ്സൈറ്റ്:\s*/, "") + " എന്നാണ്." :
+      "നിന്റെ വെബ്സൈറ്റിന്റെ പേര് Memory-യിൽ ഇതുവരെ സൂക്ഷിച്ചിട്ടില്ല. “എന്റെ വെബ്സൈറ്റിന്റെ പേര് MIVQO എന്നാണ്” എന്ന് പറയാം.";
+  }
+  if (matches(/ബൈക്കിന്റെ ബജറ്റ്|ബൈക്ക്.*ബജറ്റ്|budget.*bike|bike.*budget|വാങ്ങാനുള്ള.*ബജറ്റ്/)) {
+    const budget = data.memories.find(x => x.startsWith("ബജറ്റ്: ബൈക്ക്"));
+    return budget ? "ബൈക്ക് വാങ്ങാനുള്ള നിന്റെ ബജറ്റ് " + budget.replace(/^ബജറ്റ്: ബൈക്ക്\s*/, "") + " ആണ്." :
+      "ബൈക്കിനുള്ള ബജറ്റ് Memory-യിൽ ഇതുവരെ സൂക്ഷിച്ചിട്ടില്ല.";
+  }
 
   if (matches(/what do you know about me|tell me about myself|എന്നെപ്പറ്റി|എന്നെ കുറിച്ച്|എന്നെക്കുറിച്ച്|എന്തൊക്കെ അറിയാം|എന്തൊക്കെയാണ് അറിയാവുന്നത്/)) {
     const p = data.profile;
@@ -202,7 +213,20 @@ export function personalReply(question: string, data: PersonalData, history: { r
   return "ഈ ചോദ്യം മനസ്സിലാക്കാൻ ആവശ്യമായ വ്യക്തമായ വിവരം ഇപ്പോഴത്തെ local engine-ൽ ഇല്ല. തെറ്റായ മറുപടി ഉണ്ടാക്കില്ല. കുറച്ച് കൂടി വിശദമായി ചോദിക്കാമോ?";
 }
 export function learnFromStatement(message: string): string | null {
-  const value = message.trim().replace(/[.!?]+$/g, "").trim();
+  const value = message.normalize("NFC").trim().replace(/[.!?]+$/g, "").trim();
+  const site = value.match(/^(?:എന്റെ\s+വെബ്സൈറ്റിന്റെ\s+പേര്|ente\s+website(?:nte)?\s+peru|my\s+website(?:'s name)?\s+is|website\s+name\s+is)\s+(.+?)(?:\s+(?:എന്നാണ്|ആണ്|ennu|aanu))?$/i);
+  if (site?.[1]) return "വെബ്സൈറ്റ്: " + site[1].trim();
+  const bikeContext = /ബൈക്ക്|bike|വാങ്ങണം|വാങ്ങാൻ|buy/i.test(value);
+  const hasLakh = /ഒരു\s*ലക്ഷം|ഒരുലക്ഷം|one\s+lakh|1\s+lakh/i.test(value);
+  const budgetMatch = value.match(/(?:ബജറ്റ്|budget)\s*(?:ആയി|ഉണ്ട്|of|is)?\s*(₹?\s*[\d,]+\s*(?:രൂപ|rupees)?)/i);
+  if (bikeContext && (hasLakh || budgetMatch)) {
+    let amount = hasLakh ? "₹1,00,000" : "";
+    if (!amount && budgetMatch?.[1]) {
+      const n = Number(budgetMatch[1].replace(/[^\d.]/g, ""));
+      if (Number.isFinite(n) && n > 0) amount = "₹" + n.toLocaleString("en-IN");
+    }
+    if (amount) return "ബജറ്റ്: ബൈക്ക് " + amount;
+  }
   const patterns = [
     /^(?:enikku|എനിക്ക്)\s+(.+?)\s+(?:ishtam(?:aanu)?|ഇഷ്ടമാണ്|ഇഷ്ടം)$/i,
     /^(?:i like|i love)\s+(.+)$/i,
