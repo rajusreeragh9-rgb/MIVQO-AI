@@ -13,6 +13,7 @@ import javax.microedition.khronos.opengles.GL10;
 public class GameRenderer implements GLSurfaceView.Renderer {
     private final Context appContext;
     private GlbHandRenderer handRenderer;
+    private VoxelWorld voxelWorld;
     public GameRenderer(Context context) { this.appContext=context.getApplicationContext(); }
     private static final String VERT =
         "attribute vec3 aPosition; attribute vec3 aNormal; uniform mat4 uMVP; uniform mat4 uModel; " +
@@ -59,6 +60,8 @@ public class GameRenderer implements GLSurfaceView.Renderer {
 
     @Override public void onSurfaceCreated(GL10 gl,EGLConfig config) {
         GLES20.glClearColor(0.075f,0.105f,0.13f,1f);
+        voxelWorld=new VoxelWorld();
+        voxelWorld.create();
         handRenderer=new GlbHandRenderer(appContext);
         handRenderer.load();
         GLES20.glEnable(GLES20.GL_DEPTH_TEST);
@@ -110,8 +113,8 @@ public class GameRenderer implements GLSurfaceView.Renderer {
         cube.position(3); GLES20.glVertexAttribPointer(normalHandle,3,GLES20.GL_FLOAT,false,24,cube);
         GLES20.glUniform3f(lightHandle,-0.45f,0.85f,0.35f);
 
-        // Procedural voxel world: block terrain, hills, trees, rocks and water.
-        drawVoxelWorld();
+        // Chunked voxel engine: render exposed block faces from generated world chunks.
+        if(voxelWorld!=null) voxelWorld.draw(projection,view,px,pz);
 
         // First-person view: hide the full player model and render only the visible forearms and hands.
         if(handRenderer!=null && handRenderer.isLoaded()) handRenderer.draw(projection,view,px,pz,yaw,(float)Math.abs(Math.sin(walkTime))*0.018f*speed);
