@@ -53,19 +53,26 @@ public class MainActivity extends Activity {
     private void setOpening(String key, double value) { getSharedPreferences(PREFS, 0).edit().putFloat(key, (float)value).apply(); }
 
     private void build() {
-        ScrollView scroll = new ScrollView(this); scroll.setFillViewport(true); scroll.setBackgroundColor(0xFFF5F7F5);
-        LinearLayout page = vertical(); page.setPadding(dp(18), dp(16), dp(18), dp(30)); scroll.addView(page);
+        ScrollView scroll = new ScrollView(this); scroll.setFillViewport(true); scroll.setBackgroundColor(0xFFF2F6F3);
+        LinearLayout page = vertical(); page.setPadding(dp(16), dp(16), dp(16), dp(32)); scroll.addView(page);
 
-        LinearLayout top = vertical(); top.setPadding(dp(20), dp(20), dp(20), dp(22)); top.setBackground(bg(dark, 24));
+        LinearLayout top = vertical(); top.setPadding(dp(22), dp(22), dp(22), dp(25));
+        GradientDrawable hero = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            new int[]{0xFF0B241A, 0xFF174D35, 0xFF102D22});
+        hero.setCornerRadius(dp(26)); top.setBackground(hero); top.setElevation(dp(7));
         LinearLayout topLine = horizontal();
         TextView brand = label("P E R S O N A L  F I N A N C E", 10, 0xFFB8D8C3, true); topLine.addView(brand);
         View gap = new View(this); topLine.addView(gap, new LinearLayout.LayoutParams(0, 1, 1));
-        TextView menu = label("⋮", 28, Color.WHITE, true);
+        TextView menu = label("⋮", 25, Color.WHITE, true);
         menu.setGravity(Gravity.CENTER);
-        menu.setPadding(dp(12), 0, dp(2), 0);
+        menu.setBackground(bg(0xFF28543F, 24));
+        menu.setElevation(dp(2));
+        menu.setPadding(dp(10), 0, dp(10), 0);
+        menu.setMinWidth(dp(42));
+        menu.setHeight(dp(42));
         menu.setOnClickListener(v -> showMoreMenu(menu));
         topLine.addView(menu); top.addView(topLine);
-        TextView title = label("Money overview", 25, Color.WHITE, true);
+        TextView title = label("Money overview", 27, Color.WHITE, true);
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1, -2); tp.topMargin = dp(19); top.addView(title, tp);
         TextView date = label(new SimpleDateFormat("EEEE, dd MMM yyyy", Locale.getDefault()).format(new Date()), 12, 0xFFB6C9BD, false);
         LinearLayout.LayoutParams dp1 = new LinearLayout.LayoutParams(-1, -2); dp1.topMargin = dp(5); top.addView(date, dp1);
@@ -99,13 +106,13 @@ public class MainActivity extends Activity {
         LinearLayout txHead = horizontal();
         TextView txTitle = label("RECENT TRANSACTIONS", 11, muted, true); txTitle.setLetterSpacing(.1f); txHead.addView(txTitle);
         View txGap = space(1); txHead.addView(txGap, new LinearLayout.LayoutParams(0, 1, 1));
-        Button calc = new Button(this); calc.setText("Calculator"); calc.setAllCaps(false); calc.setTextSize(12); calc.setTextColor(green); calc.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFE7F2EA)); calc.setOnClickListener(v -> calculatorDialog()); txHead.addView(calc);
-        Button add = new Button(this); add.setText("+ Add"); add.setAllCaps(false); add.setTextSize(13); add.setTextColor(Color.WHITE);
+        Button calc = new Button(this); calc.setText("Calculator"); calc.setAllCaps(false); calc.setTextSize(12); calc.setTypeface(Typeface.DEFAULT, Typeface.BOLD); calc.setTextColor(green); calc.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFE7F2EA)); calc.setOnClickListener(v -> calculatorDialog()); txHead.addView(calc);
+        Button add = new Button(this); add.setText("+ Add"); add.setAllCaps(false); add.setTextSize(13); add.setTypeface(Typeface.DEFAULT, Typeface.BOLD); add.setTextColor(Color.WHITE);
         add.setBackgroundTintList(android.content.res.ColorStateList.valueOf(green)); add.setOnClickListener(v -> addDialog()); txHead.addView(add);
         LinearLayout.LayoutParams th = new LinearLayout.LayoutParams(-1, -2); th.topMargin = dp(24); th.bottomMargin = dp(10); page.addView(txHead);
         transactionList = vertical(); page.addView(transactionList);
         emptyText = label("No transactions yet\nAdd income or expense to get started.", 13, muted, false);
-        emptyText.setGravity(Gravity.CENTER); emptyText.setPadding(dp(15), dp(28), dp(15), dp(28)); emptyText.setBackground(bg(Color.WHITE, 16)); page.addView(emptyText);
+        emptyText.setGravity(Gravity.CENTER); emptyText.setPadding(dp(15), dp(28), dp(15), dp(28)); emptyText.setBackground(bg(Color.WHITE, 17)); emptyText.setElevation(dp(2)); page.addView(emptyText);
         TextView hint = label("Tip: Long-press a transaction to delete it.", 11, muted, false);
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2); hp.topMargin = dp(12); page.addView(hint, hp);
         setContentView(scroll);
@@ -115,7 +122,8 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, w); p.rightMargin = dp(right); return p;
     }
     private LinearLayout accountCard(String heading, String amount, String account, int accent) {
-        LinearLayout c = vertical(); c.setPadding(dp(14), dp(15), dp(10), dp(16)); c.setBackground(bg(Color.WHITE, 18));
+        LinearLayout c = vertical(); c.setPadding(dp(15), dp(17), dp(12), dp(18));
+        c.setBackground(bg(Color.WHITE, 19)); c.setElevation(dp(3));
         TextView marker = label(account.equals("Cash") ? "◉  CASH WALLET" : "▣  BANK ACCOUNT", 10, accent, true); c.addView(marker);
         TextView h = label(heading, 9, muted, true); LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2); hp.topMargin = dp(11); c.addView(h, hp);
         TextView value = label(amount, 18, ink, true); LinearLayout.LayoutParams vp = new LinearLayout.LayoutParams(-1, -2); vp.topMargin = dp(5); c.addView(value, vp);
@@ -123,7 +131,8 @@ public class MainActivity extends Activity {
         return c;
     }
     private LinearLayout statCard(String heading, String amount, int color) {
-        LinearLayout c = vertical(); c.setPadding(dp(14), dp(14), dp(10), dp(15)); c.setBackground(bg(Color.WHITE, 16));
+        LinearLayout c = vertical(); c.setPadding(dp(15), dp(16), dp(12), dp(17));
+        c.setBackground(bg(Color.WHITE, 18)); c.setElevation(dp(3));
         c.addView(label(heading, 9, muted, true));
         TextView v = label(amount, 17, color, true); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2); p.topMargin = dp(8); c.addView(v, p); return c;
     }
@@ -143,7 +152,7 @@ public class MainActivity extends Activity {
     }
     private void transactionRow(JSONObject o, int index) {
         boolean inc = "Income".equals(o.optString("type")); String account = o.optString("account","Cash");
-        LinearLayout card = horizontal(); card.setPadding(dp(13), dp(13), dp(13), dp(13)); card.setBackground(bg(Color.WHITE, 15));
+        LinearLayout card = horizontal(); card.setPadding(dp(14), dp(14), dp(14), dp(14)); card.setBackground(bg(Color.WHITE, 17)); card.setElevation(dp(2));
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1,-2); cp.bottomMargin=dp(8); transactionList.addView(card,cp);
         TextView icon=label(inc?"+":"−",20,inc?green:0xFFD45C50,true); icon.setGravity(Gravity.CENTER);
         icon.setBackground(bg(inc?0xFFE8F4EC:0xFFFBECEB,12)); card.addView(icon,new LinearLayout.LayoutParams(dp(40),dp(40)));
@@ -161,16 +170,16 @@ public class MainActivity extends Activity {
 
     private void showMoreMenu(View anchor) {
         PopupMenu popup = new PopupMenu(this, anchor);
-        popup.getMenu().add("Monthly Report");
-        popup.getMenu().add("Monthly Savings Target");
-        popup.getMenu().add("Set Opening Balance");
-        popup.getMenu().add("Calculator");
+        popup.getMenu().add("▤   Monthly Report");
+        popup.getMenu().add("◎   Monthly Savings Target");
+        popup.getMenu().add("◈   Set Opening Balance");
+        popup.getMenu().add("⌗   Calculator");
         popup.setOnMenuItemClickListener(item -> {
             String title = item.getTitle().toString();
-            if ("Monthly Report".equals(title)) monthlyReport(0);
-            else if ("Monthly Savings Target".equals(title)) savingsGoalDialog();
-            else if ("Set Opening Balance".equals(title)) openingDialog();
-            else if ("Calculator".equals(title)) calculatorDialog();
+            if (title.contains("Monthly Report")) monthlyReport(0);
+            else if (title.contains("Monthly Savings Target")) savingsGoalDialog();
+            else if (title.contains("Set Opening Balance")) openingDialog();
+            else if (title.contains("Calculator")) calculatorDialog();
             return true;
         });
         popup.show();
