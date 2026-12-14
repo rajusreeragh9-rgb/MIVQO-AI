@@ -15,6 +15,7 @@ import org.json.JSONObject;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
+import java.util.Calendar;
 
 public class MainActivity extends Activity {
     private static final String PREFS = "money_manager_data";
@@ -59,7 +60,11 @@ public class MainActivity extends Activity {
         LinearLayout topLine = horizontal();
         TextView brand = label("P E R S O N A L  F I N A N C E", 10, 0xFFB8D8C3, true); topLine.addView(brand);
         View gap = new View(this); topLine.addView(gap, new LinearLayout.LayoutParams(0, 1, 1));
-        TextView dot = label("●  PRIVATE", 10, 0xFF9DD8B1, true); topLine.addView(dot); top.addView(topLine);
+        TextView menu = label("⋮", 28, Color.WHITE, true);
+        menu.setGravity(Gravity.CENTER);
+        menu.setPadding(dp(12), 0, dp(2), 0);
+        menu.setOnClickListener(v -> showMoreMenu(menu));
+        topLine.addView(menu); top.addView(topLine);
         TextView title = label("Money overview", 25, Color.WHITE, true);
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1, -2); tp.topMargin = dp(19); top.addView(title, tp);
         TextView date = label(new SimpleDateFormat("EEEE, dd MMM yyyy", Locale.getDefault()).format(new Date()), 12, 0xFFB6C9BD, false);
@@ -152,6 +157,119 @@ public class MainActivity extends Activity {
         card.addView(details,new LinearLayout.LayoutParams(0,-2,1));
         TextView amount=label((inc?"+":"−")+money(o.optDouble("amount",0)),13,inc?green:0xFFD45C50,true); card.addView(amount);
         card.setOnLongClickListener(v->{new AlertDialog.Builder(this).setTitle("Delete transaction?").setMessage("This will update your account balance.").setNegativeButton("Cancel",null).setPositiveButton("Delete",(d,w)->{JSONArray a=new JSONArray();for(int j=0;j<transactions.length();j++)if(j!=index)a.put(transactions.opt(j));transactions=a;save();refresh();}).show();return true;});
+    }
+
+    private void showMoreMenu(View anchor) {
+        PopupMenu popup = new PopupMenu(this, anchor);
+        popup.getMenu().add("Monthly Report");
+        popup.getMenu().add("Set Opening Balance");
+        popup.getMenu().add("Calculator");
+        popup.setOnMenuItemClickListener(item -> {
+            String title = item.getTitle().toString();
+            if ("Monthly Report".equals(title)) monthlyReport(0);
+            else if ("Set Opening Balance".equals(title)) openingDialog();
+            else if ("Calculator".equals(title)) calculatorDialog();
+            return true;
+        });
+        popup.show();
+    }
+
+    private void monthlyReport(int monthOffset) {
+        Calendar month = Calendar.getInstance();
+        month.add(Calendar.MONTH, monthOffset);
+        final int selectedYear = month.get(Calendar.YEAR);
+        final int selectedMonth = month.get(Calendar.MONTH);
+        String monthName = new SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(month.getTime());
+
+        double income = 0, expense = 0, cashIncome = 0, cashExpense = 0, bankIncome = 0, bankExpense = 0;
+        int count = 0;
+        for (int i = 0; i < transactions.length(); i++) {
+            JSONObject o = transactions.optJSONObject(i);
+            if (o == null) continue;
+            long time = o.optLong("created", 0);
+            if (time <= 0) {
+                try { time = new SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).parse(o.optString("date", "")).getTime(); }
+                catch (Exception ignored) { continue; }
+            }
+            Calendar transactionDate = Calendar.getInstance();
+            transactionDate.setTimeInMillis(time);
+            if (transactionDate.get(Calendar.YEAR) != selectedYear || transactionDate.get(Calendar.MONTH) != selectedMonth) continue;
+
+            double amount = o.optDouble("amount", 0);
+            boolean isIncome = "Income".equals(o.optString("type"));
+            boolean isBank = "Bank".equals(o.optString("account", "Cash"));
+            if (isIncome) {
+                income += amount;
+                if (isBank) bankIncome += amount; else cashIncome += amount;
+            } else {
+                expense += amount;
+                if (isBank) bankExpense += amount; else cashExpense += amount;
+            }
+            count++;
+        }
+
+        double net = income - expense;
+        LinearLayout report = vertical();
+        report.setPadding(dp(18), dp(8), dp(18), dp(8));
+        report.setBackgroundColor(0xFFF5F7F5);
+
+        LinearLayout monthNav = horizontal();
+        Button previous = new Button(this);
+        previous.setText("‹");
+        previous.setTextSize(20);
+        previous.setMinWidth(dp(48));
+        Button next = new Button(this);
+        next.setText("›");
+        next.setTextSize(20);
+        next.setMinWidth(dp(48));
+        TextView monthLabel = label(monthName, 16, ink, true);
+        monthLabel.setGravity(Gravity.CENTER);
+        monthNav.addView(previous);
+        monthNav.addView(monthLabel, new LinearLayout.LayoutParams(0, -2, 1));
+        monthNav.addView(next);
+        report.addView(monthNav);
+
+        report.addView(reportLine("Total income", money(income), green));
+        report.addView(reportLine("Total expense", money(expense), 0xFFD45C50));
+        report.addView(reportLine("Net savings", money(net), net >= 0 ? green : 0xFFD45C50));
+        report.addView(reportLine("Transactions", String.valueOf(count), ink));
+        TextView accountsHeading = label("ACCOUNT BREAKDOWN", 10, muted, true);
+        LinearLayout.LayoutParams headingParams = new LinearLayout.LayoutParams(-1, -2);
+        headingParams.topMargin = dp(14);
+        headingParams.bottomMargin = dp(5);
+        report.addView(accountsHeading, headingParams);
+        report.addView(reportLine("Cash income", money(cashIncome), green));
+        report.addView(reportLine("Cash expense", money(cashExpense), 0xFFD45C50));
+        report.addView(reportLine("Bank income", money(bankIncome), green));
+        report.addView(reportLine("Bank expense", money(bankExpense), 0xFFD45C50));
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+            .setTitle("Monthly Report")
+            .setView(report)
+            .setNegativeButton("Close", null)
+            .create();
+
+        previous.setOnClickListener(v -> { dialog.dismiss(); monthlyReport(monthOffset - 1); });
+        next.setOnClickListener(v -> {
+            if (monthOffset < 0) { dialog.dismiss(); monthlyReport(monthOffset + 1); }
+            else Toast.makeText(this, "Future monthly reports are not available.", Toast.LENGTH_SHORT).show();
+        });
+        dialog.show();
+    }
+
+    private View reportLine(String heading, String value, int valueColor) {
+        LinearLayout row = horizontal();
+        row.setPadding(dp(4), dp(9), dp(4), dp(9));
+        TextView left = label(heading, 13, muted, false);
+        TextView right = label(value, 14, valueColor, true);
+        row.addView(left, new LinearLayout.LayoutParams(0, -2, 1));
+        row.addView(right);
+        View line = new View(this);
+        line.setBackgroundColor(0xFFE5EBE6);
+        LinearLayout wrap = vertical();
+        wrap.addView(row);
+        wrap.addView(line, new LinearLayout.LayoutParams(-1, dp(1)));
+        return wrap;
     }
 
     private void calculatorDialog() {
