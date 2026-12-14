@@ -571,9 +571,9 @@ public class MainActivity extends Activity {
                 else { lentOutstanding += remaining; lentCount++; }
             }
         }
-        TextView lentSummary = label(നിങ്ങൾ കൊടുത്ത കടം  ·   + money(lentOutstanding) + "   (" + lentCount + " open)", 13, green, true);
+        TextView lentSummary = label("നിങ്ങൾ കൊടുത്ത കടം  ·  " + money(lentOutstanding) + "   (" + lentCount + " open)", 13, green, true);
         lentSummary.setPadding(0, dp(8), 0, dp(5)); list.addView(lentSummary);
-        TextView borrowedSummary = label(നിങ്ങൾ വാങ്ങിയ കടം  ·   + money(borrowedOutstanding) + "   (" + borrowedCount + " open)", 13, 0xFF3978C5, true);
+        TextView borrowedSummary = label("നിങ്ങൾ വാങ്ങിയ കടം  ·  " + money(borrowedOutstanding) + "   (" + borrowedCount + " open)", 13, 0xFF3978C5, true);
         borrowedSummary.setPadding(0, dp(5), 0, dp(14)); list.addView(borrowedSummary);
         if (all.length() == 0) {
             TextView empty = label("ഇതുവരെ കടം രേഖപ്പെടുത്തിയിട്ടില്ല.\nപുതിയ ഇടപാടിൽ കടത്തിന്റെ വിഭാഗം തിരഞ്ഞെടുക്കുക.", 13, muted, false);
@@ -591,7 +591,7 @@ public class MainActivity extends Activity {
             row.setBackground(bg(Color.WHITE, 14)); row.setElevation(dp(1));
             LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2); rp.bottomMargin = dp(8); list.addView(row, rp);
             row.addView(label(direction + "  ·  " + person, 14, ink, true));
-            row.addView(label(ആദ്യത്തെ തുക:  + money(amount), 11, muted, false));
+            row.addView(label("ആദ്യത്തെ തുക: " + money(amount), 11, muted, false));
             String balanceLabel = borrowed ? "നിങ്ങൾ ഈ വ്യക്തിക്ക് കൊടുക്കാനുള്ളത്: " : "ഈ വ്യക്തിയിൽ നിന്ന് നിങ്ങൾക്ക് കിട്ടാനുള്ളത്: ";
             row.addView(label(balanceLabel + money(remaining), 14, remaining > 0.009 ? (borrowed ? 0xFFD45C50 : green) : green, true));
             row.addView(label(debt.optString("date", "") + "  ·  " + debt.optString("account", "Cash"), 10, muted, false));
