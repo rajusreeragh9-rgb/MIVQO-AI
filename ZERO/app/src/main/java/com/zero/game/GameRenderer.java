@@ -24,7 +24,9 @@ public class GameRenderer implements GLSurfaceView.Renderer {
 
     private int program, posHandle, normalHandle, mvpHandle, modelHandle, colorHandle, lightHandle;
     private final float[] projection=new float[16], view=new float[16], model=new float[16], mvp=new float[16], temp=new float[16];
-    private FloatBuffer cube;
+    private FloatBuffer cube, sphereVertices;
+    private java.nio.ShortBuffer sphereIndices;
+    private int sphereIndexCount;
     private volatile float moveX, moveY, yaw=0, pitch=-8;
     private float px=0, pz=4;
     private long last;
@@ -64,6 +66,7 @@ public class GameRenderer implements GLSurfaceView.Renderer {
         lightHandle=GLES20.glGetUniformLocation(program,"uLight");
         cube=ByteBuffer.allocateDirect(vertices.length*4).order(ByteOrder.nativeOrder()).asFloatBuffer();
         cube.put(vertices).position(0);
+        createSphereMesh();
         last=System.nanoTime();
     }
 
@@ -115,6 +118,12 @@ public class GameRenderer implements GLSurfaceView.Renderer {
             }
         }
 
+        // Parked cars
+        for(int z=-30;z<=30;z+=20){
+            car(-3.1f,z,0.92f,0.48f,0.38f,0.12f,0.15f,0.19f);
+            car(3.0f,z+8,0.92f,0.48f,0.38f,0.42f,0.12f,0.10f);
+        }
+
         // Street lights
         for(int z=-32;z<=32;z+=16){
             box(-6.3f,2.3f,z,0.12f,4.6f,0.12f,0.12f,0.14f,0.15f);
@@ -130,7 +139,7 @@ public class GameRenderer implements GLSurfaceView.Renderer {
 
         // Player character: head, torso, arms and legs
         box(px,1.45f,pz,0.58f,0.95f,0.34f,0.16f,0.22f,0.29f);
-        box(px,2.12f,pz,0.43f,0.43f,0.40f,0.63f,0.46f,0.34f);
+        sphere(px,2.12f,pz,0.24f,0.27f,0.23f,0.63f,0.46f,0.34f);
         box(px-0.39f,1.48f,pz,0.18f,0.82f,0.19f,0.13f,0.17f,0.22f);
         box(px+0.39f,1.48f,pz,0.18f,0.82f,0.19f,0.13f,0.17f,0.22f);
         box(px-0.17f,0.55f,pz,0.21f,0.65f,0.23f,0.08f,0.10f,0.13f);
@@ -139,8 +148,62 @@ public class GameRenderer implements GLSurfaceView.Renderer {
 
     private void tree(float x,float z){
         box(x,1.0f,z,0.22f,2.0f,0.22f,0.25f,0.16f,0.10f);
-        box(x,2.45f,z,1.65f,1.8f,1.65f,0.10f,0.27f,0.18f);
-        box(x,3.15f,z,1.15f,1.15f,1.15f,0.13f,0.34f,0.21f);
+        sphere(x,2.45f,z,0.92f,1.00f,0.92f,0.10f,0.27f,0.18f);
+        sphere(x,3.15f,z,0.66f,0.72f,0.66f,0.13f,0.34f,0.21f);
+    }
+
+    private void car(float x,float z,float r,float g,float b,float cr,float cg,float cb){
+        box(x,0.58f,z,1.75f,0.62f,3.1f,r,g,b);
+        box(x,1.02f,z-0.12f,1.48f,0.55f,1.65f,0.20f,0.27f,0.31f);
+        box(x-0.53f,0.62f,z-1.57f,0.25f,0.18f,0.08f,0.95f,0.83f,0.55f);
+        box(x+0.53f,0.62f,z-1.57f,0.25f,0.18f,0.08f,0.95f,0.83f,0.55f);
+        sphere(x-0.82f,0.30f,z-0.92f,0.27f,0.27f,0.22f,0.045f,0.05f,0.06f);
+        sphere(x+0.82f,0.30f,z-0.92f,0.27f,0.27f,0.22f,0.045f,0.05f,0.06f);
+        sphere(x-0.82f,0.30f,z+0.92f,0.27f,0.27f,0.22f,0.045f,0.05f,0.06f);
+        sphere(x+0.82f,0.30f,z+0.92f,0.27f,0.27f,0.22f,0.045f,0.05f,0.06f);
+    }
+
+    private void createSphereMesh(){
+        int stacks=12, slices=16;
+        float[] data=new float[(stacks+1)*(slices+1)*6];
+        short[] idx=new short[stacks*slices*6];
+        int p=0;
+        for(int i=0;i<=stacks;i++){
+            double v=Math.PI*i/stacks;
+            for(int j=0;j<=slices;j++){
+                double u=2.0*Math.PI*j/slices;
+                float nx=(float)(Math.sin(v)*Math.cos(u));
+                float ny=(float)Math.cos(v);
+                float nz=(float)(Math.sin(v)*Math.sin(u));
+                data[p++]=nx*0.5f; data[p++]=ny*0.5f; data[p++]=nz*0.5f;
+                data[p++]=nx; data[p++]=ny; data[p++]=nz;
+            }
+        }
+        p=0;
+        for(int i=0;i<stacks;i++) for(int j=0;j<slices;j++){
+            short a=(short)(i*(slices+1)+j), b=(short)(a+slices+1);
+            idx[p++]=a; idx[p++]=b; idx[p++]=(short)(a+1);
+            idx[p++]=(short)(a+1); idx[p++]=b; idx[p++]=(short)(b+1);
+        }
+        sphereVertices=ByteBuffer.allocateDirect(data.length*4).order(ByteOrder.nativeOrder()).asFloatBuffer();
+        sphereVertices.put(data).position(0);
+        sphereIndices=ByteBuffer.allocateDirect(idx.length*2).order(ByteOrder.nativeOrder()).asShortBuffer();
+        sphereIndices.put(idx).position(0);
+        sphereIndexCount=idx.length;
+    }
+
+    private void sphere(float x,float y,float z,float sx,float sy,float sz,float r,float g,float b){
+        Matrix.setIdentityM(model,0); Matrix.translateM(model,0,x,y,z); Matrix.scaleM(model,0,sx*2f,sy*2f,sz*2f);
+        Matrix.multiplyMM(temp,0,view,0,model,0); Matrix.multiplyMM(mvp,0,projection,0,temp,0);
+        GLES20.glUniformMatrix4fv(mvpHandle,1,false,mvp,0);
+        GLES20.glUniformMatrix4fv(modelHandle,1,false,model,0);
+        GLES20.glUniform4f(colorHandle,r,g,b,1f);
+        sphereVertices.position(0);
+        GLES20.glVertexAttribPointer(posHandle,3,GLES20.GL_FLOAT,false,24,sphereVertices);
+        sphereVertices.position(3);
+        GLES20.glVertexAttribPointer(normalHandle,3,GLES20.GL_FLOAT,false,24,sphereVertices);
+        sphereIndices.position(0);
+        GLES20.glDrawElements(GLES20.GL_TRIANGLES,sphereIndexCount,GLES20.GL_UNSIGNED_SHORT,sphereIndices);
     }
 
     private void box(float x,float y,float z,float sx,float sy,float sz,float r,float g,float b){
