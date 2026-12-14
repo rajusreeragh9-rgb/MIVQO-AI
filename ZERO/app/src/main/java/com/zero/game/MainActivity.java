@@ -300,6 +300,18 @@ public class MainActivity extends Activity {
             .putFloat(savingsKey(), (float)(savedThisMonth() + amount)).apply();
     }
 
+    private double accountBalance(String accountName) {
+        double balance = opening("Bank".equals(accountName) ? KEY_BANK_OPEN : KEY_CASH_OPEN);
+        for (int i = 0; i < transactions.length(); i++) {
+            JSONObject item = transactions.optJSONObject(i);
+            if (item == null || !accountName.equals(item.optString("account", "Cash"))) continue;
+            double amount = item.optDouble("amount", 0);
+            boolean isIncome = "Income".equals(item.optString("type"));
+            balance += isIncome ? amount : -amount;
+        }
+        return balance;
+    }
+
     private int daysLeftInMonth() {
         Calendar c = Calendar.getInstance();
         int last = c.getActualMaximum(Calendar.DAY_OF_MONTH);
@@ -356,15 +368,42 @@ public class MainActivity extends Activity {
             .create();
 
         add.setOnClickListener(v -> {
-            EditText amount = input("How much did you save today? (₹)",
+            LinearLayout saveForm = vertical();
+            saveForm.setPadding(dp(20), dp(8), dp(20), dp(4));
+            EditText amount = input("എത്ര രൂപ സേവ് ചെയ്യണം? (₹)",
                 InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+            saveForm.addView(amount, new LinearLayout.LayoutParams(-1, dp(52)));
+            Spinner sourceAccount = new Spinner(this);
+            String[] accountOptions = {"Cash in hand", "Bank account"};
+            sourceAccount.setAdapter(new ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item, accountOptions));
+            LinearLayout.LayoutParams sourceParams = new LinearLayout.LayoutParams(-1, dp(48));
+            sourceParams.topMargin = dp(8);
+            saveForm.addView(sourceAccount, sourceParams);
             new AlertDialog.Builder(this).setTitle("Add to monthly savings")
-                .setView(amount).setNegativeButton("Cancel", null)
+                .setView(saveForm).setNegativeButton("Cancel", null)
                 .setPositiveButton("Add", (d, w) -> {
                     try {
                         double value = Double.parseDouble(amount.getText().toString().trim());
                         if (value <= 0 || Double.isNaN(value) || Double.isInfinite(value)) throw new Exception();
+                        String accountValue = sourceAccount.getSelectedItemPosition() == 0 ? "Cash" : "Bank";
+                        double available = accountBalance(accountValue);
+                        if (value > available + 0.009) {
+                            amount.setError("ഈ അക്കൗണ്ടിൽ മതിയായ ബാലൻസ് ഇല്ല: " + money(available));
+                            return;
+                        }
+                        JSONObject savingTransaction = new JSONObject();
+                        String dateValue = new SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(new Date());
+                        savingTransaction.put("type", "Expense");
+                        savingTransaction.put("amount", value);
+                        savingTransaction.put("account", accountValue);
+                        savingTransaction.put("category", "Savings");
+                        savingTransaction.put("note", "Monthly savings");
+                        savingTransaction.put("date", dateValue);
+                        savingTransaction.put("created", System.currentTimeMillis());
+                        transactions.put(savingTransaction);
+                        save();
                         addToSavings(value);
+                        refresh();
                         dialog.dismiss();
                         savingsGoalDialog();
                     } catch (Exception e) {
