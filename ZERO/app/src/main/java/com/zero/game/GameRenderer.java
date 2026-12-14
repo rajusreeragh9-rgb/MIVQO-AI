@@ -18,8 +18,9 @@ public class GameRenderer implements GLSurfaceView.Renderer {
         "precision mediump float; uniform vec4 uColor; uniform vec3 uLight; " +
         "varying vec3 vNormal; varying float vDepth; void main(){ " +
         "float diffuse=max(dot(normalize(vNormal),normalize(uLight)),0.0); " +
-        "float light=0.42+0.68*diffuse; vec3 col=uColor.rgb*light; " +
-        "float fog=smoothstep(24.0,62.0,vDepth); col=mix(col,vec3(0.075,0.105,0.13),fog); " +
+        "float light=0.48+0.72*diffuse; vec3 col=uColor.rgb*light; " +
+        "vec3 viewDir=normalize(vec3(0.0,1.0,0.5)); float spec=pow(max(dot(reflect(-normalize(uLight),normalize(vNormal)),viewDir),0.0),18.0)*0.10; " +
+        "col+=vec3(spec); float fog=smoothstep(34.0,86.0,vDepth); col=mix(col,vec3(0.105,0.145,0.19),fog); " +
         "gl_FragColor=vec4(col,uColor.a); }";
 
     private int program, posHandle, normalHandle, mvpHandle, modelHandle, colorHandle, lightHandle;
@@ -110,6 +111,11 @@ public class GameRenderer implements GLSurfaceView.Renderer {
         box(-7.15f,0.025f,0,1.9f,0.08f,90,0.12f,0.25f,0.13f);
         box(7.15f,0.025f,0,1.9f,0.08f,90,0.12f,0.25f,0.13f);
         for(int z=-42;z<45;z+=8) box(0,0.012f,z,0.12f,0.025f,3.2f,0.82f,0.75f,0.48f);
+        // Crosswalk, lane separators and drainage details
+        for(int k=-3;k<=3;k++) box(k*1.12f,0.018f,5.0f,0.72f,0.028f,2.15f,0.82f,0.83f,0.78f);
+        box(-2.25f,0.014f,-1.5f,0.055f,0.02f,88,0.62f,0.64f,0.62f);
+        box(2.25f,0.014f,-1.5f,0.055f,0.02f,88,0.62f,0.64f,0.62f);
+        for(int z=-38;z<=38;z+=10){ box(-5.55f,0.085f,z,0.20f,0.018f,0.65f,0.18f,0.19f,0.18f); box(5.55f,0.085f,z,0.20f,0.018f,0.65f,0.18f,0.19f,0.18f); }
 
         // City blocks with varied building silhouettes and lit windows
         for(int i=-4;i<=4;i++){
@@ -128,9 +134,21 @@ public class GameRenderer implements GLSurfaceView.Renderer {
                     box(x+win*1.45f,wy-0.43f,-15.82f,0.82f,0.055f,0.10f,0.12f,0.15f,0.17f);
                 }
             }
-            // Roof parapet and entrance
+            // Roof parapet, facade bands, balconies and entrance canopy
             box(x,h1+0.62f,-19,5.7f,0.18f,6.2f,0.16f,0.20f,0.23f);
             box(x,h1*0.12f,-15.88f,1.05f,1.65f,0.06f,0.07f,0.10f,0.12f);
+            box(x,h1*0.12f+0.88f,-15.72f,1.45f,0.12f,0.45f,0.32f,0.36f,0.39f);
+            for(int floor=1;floor<=(int)(h1/2.1f);floor++){
+                float fy=h1-floor*1.65f;
+                box(x,fy+0.58f,-15.84f,5.42f,0.07f,0.08f,0.34f,0.37f,0.39f);
+                if((i+floor)%2==0){
+                    box(x,fy-0.62f,-15.72f,4.8f,0.07f,0.35f,0.20f,0.23f,0.25f);
+                    for(int rail=-2;rail<=2;rail++) box(x+rail*0.78f,fy-0.42f,-15.52f,0.035f,0.38f,0.035f,0.48f,0.51f,0.51f);
+                }
+            }
+            // Storefront awning and side facade accent
+            box(x,1.85f,-15.70f,2.65f,0.16f,0.48f,0.55f,0.24f,0.16f);
+            box(x-2.70f,h1*0.52f,-15.91f,0.10f,h1*0.92f,0.12f,0.13f,0.18f,0.21f);
             // Rear block windows
             for(int floor=1;floor<=(int)(h2/2.0f);floor++){
                 for(int win=-1;win<=1;win++){
@@ -145,6 +163,20 @@ public class GameRenderer implements GLSurfaceView.Renderer {
             car(3.0f,z+8,0.92f,0.48f,0.38f,0.42f,0.12f,0.10f);
         }
 
+        // Street furniture, planters, benches, bins and bus-stop shelter
+        for(int z=-28;z<=28;z+=14){
+            bench(-5.0f,z); bench(5.0f,z+6);
+            box(-8.0f,0.42f,z+3,0.55f,0.82f,0.55f,0.20f,0.25f,0.25f);
+            box(8.0f,0.42f,z-3,0.55f,0.82f,0.55f,0.20f,0.25f,0.25f);
+            for(int p=-1;p<=1;p++) box(-8.0f+p*0.15f,0.86f,z+3,0.035f,0.08f,0.035f,0.68f,0.72f,0.68f);
+        }
+        // Bus shelter with glass panels
+        box(-5.0f,1.55f,-8.0f,3.0f,0.12f,1.1f,0.16f,0.19f,0.22f);
+        box(-6.35f,1.0f,-8.0f,0.07f,1.8f,1.0f,0.25f,0.42f,0.48f);
+        box(-3.65f,1.0f,-8.0f,0.07f,1.8f,1.0f,0.25f,0.42f,0.48f);
+        box(-5.0f,1.0f,-8.48f,2.7f,1.8f,0.035f,0.28f,0.47f,0.52f);
+        box(-5.0f,2.55f,-8.0f,3.25f,0.14f,1.25f,0.12f,0.15f,0.18f);
+
         // Street lights
         for(int z=-32;z<=32;z+=16){
             box(-6.3f,2.3f,z,0.12f,4.6f,0.12f,0.12f,0.14f,0.15f);
@@ -158,8 +190,15 @@ public class GameRenderer implements GLSurfaceView.Renderer {
             tree(-7.7f,z); tree(7.7f,z+5);
         }
 
-        // Player character: head, torso, arms and legs
+        // Additional roadside vegetation and layered tree crowns
+        for(int z=-34;z<=34;z+=8){
+            shrub(-8.25f,z); shrub(8.25f,z+4);
+        }
+
+        // Player shadow and character: head, torso, animated arms and legs
+        sphere(px,0.045f,pz,0.48f,0.025f,0.34f,0.035f,0.045f,0.045f);
         float stride=(float)Math.sin(walkTime)*0.24f*speed;
+        float armSwing=(float)Math.sin(walkTime+Math.PI)*0.22f*speed;
         float bob=(float)Math.abs(Math.sin(walkTime))*0.045f*speed;
         box(px,1.45f+bob,pz,0.58f,0.95f,0.34f,0.10f,0.16f,0.23f);
         sphere(px,2.12f+bob,pz,0.24f,0.27f,0.23f,0.63f,0.46f,0.34f);
@@ -167,10 +206,23 @@ public class GameRenderer implements GLSurfaceView.Renderer {
         sphere(px,2.31f+bob,pz-0.015f,0.245f,0.12f,0.235f,0.055f,0.045f,0.04f);
         box(px-0.085f,2.14f+bob,pz+0.205f,0.035f,0.035f,0.018f,0.035f,0.025f,0.02f);
         box(px+0.085f,2.14f+bob,pz+0.205f,0.035f,0.035f,0.018f,0.035f,0.025f,0.02f);
-        box(px-0.39f,1.48f+bob,pz,0.18f,0.72f,0.19f,0.10f,0.14f,0.20f);
-        box(px+0.39f,1.48f+bob,pz,0.18f,0.72f,0.19f,0.10f,0.14f,0.20f);
+        box(px-0.39f,1.48f+bob+armSwing,pz,0.18f,0.72f,0.19f,0.10f,0.14f,0.20f);
+        box(px+0.39f,1.48f+bob-armSwing,pz,0.18f,0.72f,0.19f,0.10f,0.14f,0.20f);
         box(px-0.17f,0.55f+stride,pz,0.21f,0.65f,0.23f,0.055f,0.07f,0.10f);
         box(px+0.17f,0.55f-stride,pz,0.21f,0.65f,0.23f,0.055f,0.07f,0.10f);
+    }
+
+    private void bench(float x,float z){
+        box(x,0.52f,z,1.35f,0.12f,0.42f,0.38f,0.24f,0.12f);
+        box(x,0.88f,z+0.18f,1.35f,0.62f,0.10f,0.38f,0.24f,0.12f);
+        for(int side=-1;side<=1;side+=2){
+            box(x+side*0.52f,0.27f,z,0.08f,0.52f,0.10f,0.16f,0.18f,0.19f);
+        }
+    }
+
+    private void shrub(float x,float z){
+        sphere(x,0.48f,z,0.42f,0.48f,0.42f,0.10f,0.25f,0.13f);
+        sphere(x+0.22f,0.40f,z+0.12f,0.30f,0.34f,0.32f,0.13f,0.31f,0.16f);
     }
 
     private void tree(float x,float z){
@@ -184,6 +236,9 @@ public class GameRenderer implements GLSurfaceView.Renderer {
         box(x,1.02f,z-0.12f,1.48f,0.55f,1.65f,0.20f,0.27f,0.31f);
         box(x-0.53f,0.62f,z-1.57f,0.25f,0.18f,0.08f,0.95f,0.83f,0.55f);
         box(x+0.53f,0.62f,z-1.57f,0.25f,0.18f,0.08f,0.95f,0.83f,0.55f);
+        box(x,0.94f,z-0.12f,1.18f,0.36f,1.22f,0.13f,0.18f,0.20f);
+        box(x,0.94f,z+0.42f,1.12f,0.36f,0.04f,0.12f,0.16f,0.18f);
+        sphere(x,0.12f,z,0.98f,0.035f,1.55f,0.035f,0.045f,0.045f);
         sphere(x-0.82f,0.30f,z-0.92f,0.27f,0.27f,0.22f,0.045f,0.05f,0.06f);
         sphere(x+0.82f,0.30f,z-0.92f,0.27f,0.27f,0.22f,0.045f,0.05f,0.06f);
         sphere(x-0.82f,0.30f,z+0.92f,0.27f,0.27f,0.22f,0.045f,0.05f,0.06f);
