@@ -117,43 +117,13 @@ public class GameRenderer implements GLSurfaceView.Renderer {
         box(2.25f,0.014f,-1.5f,0.055f,0.02f,88,0.62f,0.64f,0.62f);
         for(int z=-38;z<=38;z+=10){ box(-5.55f,0.085f,z,0.20f,0.018f,0.65f,0.18f,0.19f,0.18f); box(5.55f,0.085f,z,0.20f,0.018f,0.65f,0.18f,0.19f,0.18f); }
 
-        // City blocks with varied building silhouettes and lit windows
-        for(int i=-4;i<=4;i++){
-            float x=i*8.0f;
-            float h1=7.0f+((i*i+3)%5)*2.0f;
-            box(x, h1*0.5f, -19, 5.5f,h1,6.0f,0.20f+0.012f*(i+4),0.25f,0.30f);
-            box(x, h1+0.25f, -19, 5.65f,0.5f,6.1f,0.12f,0.16f,0.19f);
-            float h2=5.5f+((i+8)%4)*1.8f;
-            box(x,h2*0.5f,19,5.8f,h2,6.5f,0.25f,0.28f,0.30f);
-            // Recessed-looking windows on the street-facing facade
-            for(int floor=1;floor<=(int)(h1/2.1f);floor++){
-                for(int win=-1;win<=1;win++){
-                    float wy=h1-floor*1.65f;
-                    box(x+win*1.45f,wy,-15.92f,0.78f,0.90f,0.045f,0.055f,0.09f,0.12f);
-                    box(x+win*1.45f,wy,-15.86f,0.60f,0.70f,0.025f,0.48f,0.62f,0.68f);
-                    box(x+win*1.45f,wy-0.43f,-15.82f,0.82f,0.055f,0.10f,0.12f,0.15f,0.17f);
-                }
-            }
-            // Roof parapet, facade bands, balconies and entrance canopy
-            box(x,h1+0.62f,-19,5.7f,0.18f,6.2f,0.16f,0.20f,0.23f);
-            box(x,h1*0.12f,-15.88f,1.05f,1.65f,0.06f,0.07f,0.10f,0.12f);
-            box(x,h1*0.12f+0.88f,-15.72f,1.45f,0.12f,0.45f,0.32f,0.36f,0.39f);
-            for(int floor=1;floor<=(int)(h1/2.1f);floor++){
-                float fy=h1-floor*1.65f;
-                box(x,fy+0.58f,-15.84f,5.42f,0.07f,0.08f,0.34f,0.37f,0.39f);
-                if((i+floor)%2==0){
-                    box(x,fy-0.62f,-15.72f,4.8f,0.07f,0.35f,0.20f,0.23f,0.25f);
-                    for(int rail=-2;rail<=2;rail++) box(x+rail*0.78f,fy-0.42f,-15.52f,0.035f,0.38f,0.035f,0.48f,0.51f,0.51f);
-                }
-            }
-            // Storefront awning and side facade accent
-            box(x,1.85f,-15.70f,2.65f,0.16f,0.48f,0.55f,0.24f,0.16f);
-            box(x-2.70f,h1*0.52f,-15.91f,0.10f,h1*0.92f,0.12f,0.13f,0.18f,0.21f);
-            // Rear block windows
-            for(int floor=1;floor<=(int)(h2/2.0f);floor++){
-                for(int win=-1;win<=1;win++){
-                    box(x+win*1.5f,h2-floor*1.45f,15.70f,0.78f,0.72f,0.04f,0.40f,0.54f,0.60f);
-                }
+        // Clear road corridor: residential buildings are placed beyond both sidewalks.
+        // The road remains open from x=-4.5 to x=4.5.
+        for(int side=-1;side<=1;side+=2){
+            for(int n=-3;n<=3;n++){
+                float z=n*12.5f;
+                float x=side*15.0f;
+                house(x,z,side,n);
             }
         }
 
@@ -195,21 +165,97 @@ public class GameRenderer implements GLSurfaceView.Renderer {
             shrub(-8.25f,z); shrub(8.25f,z+4);
         }
 
-        // Player shadow and character: head, torso, animated arms and legs
-        sphere(px,0.045f,pz,0.48f,0.025f,0.34f,0.035f,0.045f,0.045f);
-        float stride=(float)Math.sin(walkTime)*0.24f*speed;
-        float armSwing=(float)Math.sin(walkTime+Math.PI)*0.22f*speed;
-        float bob=(float)Math.abs(Math.sin(walkTime))*0.045f*speed;
-        box(px,1.45f+bob,pz,0.58f,0.95f,0.34f,0.10f,0.16f,0.23f);
-        sphere(px,2.12f+bob,pz,0.24f,0.27f,0.23f,0.63f,0.46f,0.34f);
-        // Hair and simple facial details facing the camera
-        sphere(px,2.31f+bob,pz-0.015f,0.245f,0.12f,0.235f,0.055f,0.045f,0.04f);
-        box(px-0.085f,2.14f+bob,pz+0.205f,0.035f,0.035f,0.018f,0.035f,0.025f,0.02f);
-        box(px+0.085f,2.14f+bob,pz+0.205f,0.035f,0.035f,0.018f,0.035f,0.025f,0.02f);
-        box(px-0.39f,1.48f+bob+armSwing,pz,0.18f,0.72f,0.19f,0.10f,0.14f,0.20f);
-        box(px+0.39f,1.48f+bob-armSwing,pz,0.18f,0.72f,0.19f,0.10f,0.14f,0.20f);
-        box(px-0.17f,0.55f+stride,pz,0.21f,0.65f,0.23f,0.055f,0.07f,0.10f);
-        box(px+0.17f,0.55f-stride,pz,0.21f,0.65f,0.23f,0.055f,0.07f,0.10f);
+        // Player shadow and upgraded human-like character silhouette.
+        sphere(px,0.045f,pz,0.48f,0.025f,0.34f,0.025f,0.032f,0.035f);
+        float stride=(float)Math.sin(walkTime)*0.22f*speed;
+        float armSwing=(float)Math.sin(walkTime+Math.PI)*0.20f*speed;
+        float bob=(float)Math.abs(Math.sin(walkTime))*0.035f*speed;
+        float y= bob;
+        // Shoes and legs
+        box(px-0.17f,0.18f+stride,pz+0.055f,0.25f,0.25f,0.43f,0.045f,0.052f,0.065f);
+        box(px+0.17f,0.18f-stride,pz+0.055f,0.25f,0.25f,0.43f,0.045f,0.052f,0.065f);
+        box(px-0.17f,0.62f+stride,pz,0.23f,0.68f,0.25f,0.075f,0.085f,0.12f);
+        box(px+0.17f,0.62f-stride,pz,0.23f,0.68f,0.25f,0.075f,0.085f,0.12f);
+        sphere(px-0.17f,0.91f+stride,pz,0.135f,0.15f,0.14f,0.075f,0.085f,0.12f);
+        sphere(px+0.17f,0.91f-stride,pz,0.135f,0.15f,0.14f,0.075f,0.085f,0.12f);
+        // Jacket torso, waist and shoulders
+        box(px,1.48f+y,pz,0.62f,0.88f,0.34f,0.075f,0.12f,0.17f);
+        box(px,1.08f+y,pz,0.58f,0.16f,0.35f,0.045f,0.052f,0.06f);
+        box(px,1.52f+y,pz+0.178f,0.18f,0.57f,0.018f,0.16f,0.19f,0.21f);
+        box(px,1.87f+y,pz,0.68f,0.22f,0.38f,0.075f,0.12f,0.17f);
+        // Neck and head
+        box(px,2.02f+y,pz,0.18f,0.20f,0.18f,0.48f,0.32f,0.23f);
+        sphere(px,2.27f+y,pz,0.235f,0.29f,0.22f,0.56f,0.38f,0.27f);
+        // Hair cap, swept top and side hair
+        sphere(px,2.48f+y,pz-0.025f,0.245f,0.13f,0.235f,0.035f,0.028f,0.025f);
+        sphere(px-0.17f,2.39f+y,pz-0.005f,0.085f,0.16f,0.19f,0.035f,0.028f,0.025f);
+        sphere(px+0.17f,2.39f+y,pz-0.005f,0.085f,0.16f,0.19f,0.035f,0.028f,0.025f);
+        // Eyes, nose and mouth facing the camera (+Z)
+        sphere(px-0.078f,2.30f+y,pz+0.202f,0.025f,0.025f,0.018f,0.025f,0.020f,0.018f);
+        sphere(px+0.078f,2.30f+y,pz+0.202f,0.025f,0.025f,0.018f,0.025f,0.020f,0.018f);
+        sphere(px,2.235f+y,pz+0.218f,0.025f,0.045f,0.025f,0.43f,0.27f,0.19f);
+        box(px,2.17f+y,pz+0.207f,0.075f,0.012f,0.012f,0.20f,0.075f,0.065f);
+        // Upper arms, elbows and forearms with natural walking swing
+        sphere(px-0.39f,1.73f+y+armSwing,pz,0.16f,0.31f,0.16f,0.075f,0.12f,0.17f);
+        sphere(px+0.39f,1.73f+y-armSwing,pz,0.16f,0.31f,0.16f,0.075f,0.12f,0.17f);
+        sphere(px-0.42f,1.38f+y+armSwing,pz+0.015f,0.125f,0.25f,0.13f,0.075f,0.12f,0.17f);
+        sphere(px+0.42f,1.38f+y-armSwing,pz+0.015f,0.125f,0.25f,0.13f,0.075f,0.12f,0.17f);
+        sphere(px-0.42f,1.12f+y+armSwing,pz+0.025f,0.105f,0.12f,0.11f,0.56f,0.38f,0.27f);
+        sphere(px+0.42f,1.12f+y-armSwing,pz+0.025f,0.105f,0.12f,0.11f,0.56f,0.38f,0.27f);
+
+    }
+
+
+    private void house(float x,float z,int side,int variant){
+        float h=7.2f+Math.abs(variant%3)*1.15f;
+        float r=0.55f+0.035f*(variant+3);
+        float g=0.48f+0.025f*((variant+5)%4);
+        float b=0.39f+0.025f*((variant+7)%3);
+        float front=x-side*3.58f;
+        // Main two-storey plaster house and foundation
+        box(x,h*0.5f,z,7.1f,h,8.8f,r,g,b);
+        box(x,0.28f,z,7.35f,0.42f,9.0f,0.30f,0.29f,0.26f);
+        // Flat roof, parapet and layered roof edge
+        box(x,h+0.16f,z,7.55f,0.30f,9.2f,0.24f,0.25f,0.25f);
+        box(x,h+0.38f,z,7.15f,0.12f,8.8f,0.38f,0.37f,0.33f);
+        // Front facade columns and horizontal floor band
+        box(front,2.0f,z,0.12f,0.12f,8.55f,0.82f,0.77f,0.66f);
+        box(front,h*0.52f,z,0.13f,0.16f,8.55f,0.82f,0.77f,0.66f);
+        for(int k=-1;k<=1;k+=2){
+            box(front, h*0.5f, z+k*4.15f,0.16f,h*0.92f,0.16f,0.83f,0.78f,0.68f);
+        }
+        // Recessed dark window frames and blue glass on both floors
+        for(int floor=0;floor<2;floor++){
+            float wy=floor==0?2.05f:5.05f;
+            for(int w=-1;w<=1;w++){
+                float wz=z+w*2.45f;
+                box(front,wy,wz,0.09f,1.22f,1.35f,0.075f,0.085f,0.09f);
+                box(front-side*0.055f,wy,wz,0.035f,1.02f,1.13f,0.22f,0.39f,0.48f);
+                box(front-side*0.08f,wy,wz,0.035f,0.045f,1.18f,0.72f,0.72f,0.66f);
+                box(front-side*0.08f,wy,wz,0.035f,1.05f,0.045f,0.72f,0.72f,0.66f);
+                box(front-side*0.08f,wy,wz,0.035f,1.05f,0.045f,0.72f,0.72f,0.66f);
+                box(front-side*0.10f,wy-0.64f,wz,0.20f,0.10f,1.52f,0.36f,0.35f,0.31f);
+            }
+        }
+        // Main entrance, steps, door panels and porch canopy
+        box(front-side*0.10f,1.25f,z,0.12f,2.45f,1.25f,0.16f,0.10f,0.065f);
+        box(front-side*0.18f,1.25f,z-0.28f,0.035f,2.12f,0.48f,0.32f,0.19f,0.11f);
+        sphere(front-side*0.22f,1.25f,z+0.42f,0.045f,0.045f,0.045f,0.85f,0.68f,0.30f);
+        box(front-side*0.62f,2.58f,z,1.25f,0.16f,2.0f,0.28f,0.22f,0.18f);
+        box(front-side*0.45f,0.18f,z,0.75f,0.22f,1.75f,0.52f,0.50f,0.45f);
+        // Balcony with low wall and metal railing
+        box(front-side*0.28f,4.15f,z,0.55f,0.12f,3.75f,0.45f,0.43f,0.38f);
+        box(front-side*0.56f,4.48f,z,0.08f,0.52f,3.75f,0.63f,0.62f,0.56f);
+        for(int rail=-2;rail<=2;rail++){
+            box(front-side*0.61f,4.48f,z+rail*0.72f,0.07f,0.58f,0.045f,0.22f,0.23f,0.23f);
+        }
+        // Small side windows, roof water tank and boundary garden
+        box(x+side*3.62f,5.1f,z+1.8f,0.05f,1.0f,1.25f,0.20f,0.36f,0.43f);
+        box(x+side*3.7f,h+0.85f,z-2.8f,1.15f,1.05f,1.15f,0.43f,0.48f,0.48f);
+        box(x,0.42f,z+5.1f,7.5f,0.75f,0.18f,0.55f,0.52f,0.44f);
+        for(int gate=-1;gate<=1;gate++){
+            box(x+gate*0.7f,0.55f,z+5.22f,0.06f,0.95f,0.05f,0.24f,0.25f,0.24f);
+        }
     }
 
     private void bench(float x,float z){
