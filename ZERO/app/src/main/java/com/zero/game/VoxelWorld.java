@@ -75,6 +75,7 @@ final class VoxelWorld {
         if(!ready)return;
         int pcx=floorDiv((int)Math.floor(playerX),CHUNK);
         int pcz=floorDiv((int)Math.floor(playerZ),CHUNK);
+        GLES20.glDisable(GLES20.GL_CULL_FACE);
         for(int z=pcz-RADIUS;z<=pcz+RADIUS;z++){
             for(int x=pcx-RADIUS;x<=pcx+RADIUS;x++){
                 long key=key(x,z);
@@ -83,6 +84,7 @@ final class VoxelWorld {
                 drawChunk(c,projection,view);
             }
         }
+        GLES20.glEnable(GLES20.GL_CULL_FACE);
         // Keep memory bounded as the player explores.
         if(chunks.size()>100){
             chunks.entrySet().removeIf(e->Math.abs(e.getValue().cx-pcx)>RADIUS+2 || Math.abs(e.getValue().cz-pcz)>RADIUS+2);
