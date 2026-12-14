@@ -591,9 +591,12 @@ public class MainActivity extends Activity {
             row.setBackground(bg(Color.WHITE, 14)); row.setElevation(dp(1));
             LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2); rp.bottomMargin = dp(8); list.addView(row, rp);
             row.addView(label(direction + "  ·  " + person, 14, ink, true));
-            row.addView(label("Original: " + money(amount) + "   ·   Remaining: " + money(remaining), 12, remaining > 0.009 ? (borrowed ? 0xFF3978C5 : 0xFFD45C50) : green, true));
+            row.addView(label("Original amount: " + money(amount), 11, muted, false));
+            String balanceLabel = borrowed ? "You still owe this person: " : "This person still owes you: ";
+            row.addView(label(balanceLabel + money(remaining), 14, remaining > 0.009 ? (borrowed ? 0xFFD45C50 : green) : green, true));
             row.addView(label(debt.optString("date", "") + "  ·  " + debt.optString("account", "Cash"), 10, muted, false));
             if (remaining <= 0.009) row.addView(label("FULLY SETTLED", 10, green, true));
+            else if (remaining < amount - 0.009) row.addView(label("PARTIALLY SETTLED", 10, 0xFFB7791F, true));
         }
         ScrollView scroll = new ScrollView(this); scroll.addView(list);
         new AlertDialog.Builder(this).setTitle("Debt list").setView(scroll)
