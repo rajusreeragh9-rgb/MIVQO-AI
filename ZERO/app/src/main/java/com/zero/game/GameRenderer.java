@@ -1,5 +1,6 @@
 package com.zero.game;
 
+import android.content.Context;
 import android.opengl.GLES20;
 import android.opengl.GLSurfaceView;
 import android.opengl.Matrix;
@@ -10,6 +11,9 @@ import javax.microedition.khronos.egl.EGLConfig;
 import javax.microedition.khronos.opengles.GL10;
 
 public class GameRenderer implements GLSurfaceView.Renderer {
+    private final Context appContext;
+    private GlbHandRenderer handRenderer;
+    public GameRenderer(Context context) { this.appContext=context.getApplicationContext(); }
     private static final String VERT =
         "attribute vec3 aPosition; attribute vec3 aNormal; uniform mat4 uMVP; uniform mat4 uModel; " +
         "varying vec3 vNormal; varying float vDepth; void main(){ vec4 world=uModel*vec4(aPosition,1.0); " +
@@ -55,6 +59,8 @@ public class GameRenderer implements GLSurfaceView.Renderer {
 
     @Override public void onSurfaceCreated(GL10 gl,EGLConfig config) {
         GLES20.glClearColor(0.075f,0.105f,0.13f,1f);
+        handRenderer=new GlbHandRenderer(appContext);
+        handRenderer.load();
         GLES20.glEnable(GLES20.GL_DEPTH_TEST);
         GLES20.glEnable(GLES20.GL_CULL_FACE);
         int vs=shader(GLES20.GL_VERTEX_SHADER,VERT), fs=shader(GLES20.GL_FRAGMENT_SHADER,FRAG);
@@ -170,7 +176,8 @@ public class GameRenderer implements GLSurfaceView.Renderer {
         }
 
         // First-person view: hide the full player model and render only the visible forearms and hands.
-        drawFirstPersonArms(a, speed, walkTime);
+        if(handRenderer!=null && handRenderer.isLoaded()) handRenderer.draw(projection,view,px,pz,yaw,(float)Math.abs(Math.sin(walkTime))*0.018f*speed);
+        else drawFirstPersonArms(a, speed, walkTime);
 
     }
 
