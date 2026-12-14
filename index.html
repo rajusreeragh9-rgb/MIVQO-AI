@@ -21,11 +21,11 @@
 <div id="game"></div>
 <div id="hud">
  <div class="top"><div><div class="brand">ZERO</div><div class="health"><span></span></div></div><div class="mission"><b>MISSION 01</b>കാട്ടിലെ ഉപേക്ഷിക്കപ്പെട്ട വീട്ടിൽ എത്തുക.<br><span id="clues">കണ്ടെത്തിയ സൂചനകൾ: 0 / 3</span></div></div>
- <div id="hint">നടക്കാൻ joystick അല്ലെങ്കിൽ W A S D ഉപയോഗിക്കുക</div>
+ <div id="hint">ഇടത് joystick: നീങ്ങുക · വലതുവശത്ത് വിരൽ വലിക്കുക: ചുറ്റും നോക്കുക</div>
 </div>
 <div id="controls"><div class="stick" id="stick"><div class="nub" id="nub"></div></div><div class="actions"><button class="act" id="jump">JUMP</button><button class="act big" id="attack">ATTACK</button></div></div>
 <div id="toast"></div>
-<div id="start"><div class="panel"><h1>ZERO</h1><p>ഒരു ഇരുണ്ട കാട്. ഉപേക്ഷിക്കപ്പെട്ട ഒരു വീട്. അവിടെ നിന്നാണ് ZERO-യുടെ അന്വേഷണം തുടങ്ങുന്നത്.<br><br>മൊബൈലിൽ ഇടത് joystick ഉപയോഗിച്ച് നീങ്ങുക. JUMP, ATTACK ബട്ടണുകൾ ഉപയോഗിക്കാം.</p><button class="startbtn" id="play">START GAME</button></div></div>
+<div id="start"><div class="panel"><h1>ZERO</h1><p id="introText">ഇത് ZERO-യുടെ കഥയാണ്.<br>അവന്റെ ജീവിതം സാധാരണമായിരുന്നു. കുടുംബം, ജോലി, സ്നേഹം — എല്ലാം അവനുണ്ടായിരുന്നു.</p><button class="startbtn" id="play">തുടരുക</button></div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
 (()=>{
@@ -61,12 +61,25 @@ const arms=[];for(let x of [-.62,.62]){const a=new THREE.Mesh(new THREE.CapsuleG
 const aura=new THREE.PointLight(0xb52c49,0,4);aura.position.y=1.5;player.add(aura);
 player.position.set(0,0,8);
 const keys={},move={x:0,y:0};let yaw=0,vy=0,onGround=true,attackTime=0,clues=0,started=false,walk=0;
+let introStep=0;
+const introPages=[
+'ഇത് ZERO-യുടെ കഥയാണ്.<br>അവന്റെ ജീവിതം സാധാരണമായിരുന്നു. കുടുംബം, ജോലി, സ്നേഹം — എല്ലാം അവനുണ്ടായിരുന്നു.',
+'ZERO-യുടെ ജീവിതത്തിലേക്ക് LYRA വന്നു. അവളെ അവൻ ആത്മാർത്ഥമായി സ്നേഹിച്ചു. അവൾക്കും അവനോട് ചെറിയൊരു ഇഷ്ടമുണ്ടായിരുന്നു. പക്ഷേ അവളുടെ മനസ്സിൽ മറ്റൊരു രഹസ്യം ഉണ്ടായിരുന്നു.',
+'ZERO ജോലി ചെയ്യുന്ന ഒരു സാധാരണ യുവാവായിരുന്നു. ഒരു ദിവസം അവൻ ജോലിസ്ഥലത്തായിരിക്കുമ്പോൾ, വീട്ടിൽ അവന്റെ ജീവിതം എന്നെന്നേക്കുമായി മാറ്റിമറിക്കുന്ന സംഭവം നടക്കുന്നു...',
+'ഇനി ZERO-യുടെ ജീവിതം നിന്റെ നിയന്ത്രണത്തിലാണ്. കാട്ടിലെ വീട്ടിൽ നിന്ന് അന്വേഷണം ആരംഭിക്കാം.'
+];
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase()))e.preventDefault()});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 function jump(){if(onGround){vy=8.5;onGround=false}}
 function attack(){attackTime=.38;aura.intensity=2;showToast('ZERO ആക്രമിക്കുന്നു!')}
 document.getElementById('jump').addEventListener('pointerdown',e=>{e.preventDefault();jump()});
 document.getElementById('attack').addEventListener('pointerdown',e=>{e.preventDefault();attack()});
+// Drag on the right side of the screen to rotate the camera and look around.
+let lookPointer=null,lastLookX=0;
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientX>innerWidth*.48){lookPointer=e.pointerId;lastLookX=e.clientX;renderer.domElement.setPointerCapture(e.pointerId)}});
+renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId===lookPointer){const dx=e.clientX-lastLookX;lastLookX=e.clientX;yaw-=dx*.008}});
+function endLook(e){if(e.pointerId===lookPointer)lookPointer=null}
+renderer.domElement.addEventListener('pointerup',endLook);renderer.domElement.addEventListener('pointercancel',endLook);
 const stick=document.getElementById('stick'),nub=document.getElementById('nub');let stickId=null;
 function setStick(e){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,len=Math.hypot(dx,dy),m=Math.min(42,len),a=Math.atan2(dy,dx);move.x=Math.cos(a)*m/42;move.y=Math.sin(a)*m/42;nub.style.transform='translate('+move.x*42+'px,'+move.y*42+'px)'}
 stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(stickId);setStick(e)});
@@ -97,7 +110,11 @@ function animate(){
 }
 camera.position.set(0,5,16);camera.lookAt(0,2,0);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
-document.getElementById('play').addEventListener('click',()=>{started=true;document.getElementById('start').style.display='none';showToast('കാട്ടിലെ സൂചനകൾ കണ്ടെത്തൂ!')});
+document.getElementById('play').addEventListener('click',()=>{
+ introStep++;
+ if(introStep<introPages.length){document.getElementById('introText').innerHTML=introPages[introStep];document.getElementById('play').textContent=introStep===introPages.length-1?'ഗെയിം ആരംഭിക്കുക':'തുടരുക';return}
+ started=true;document.getElementById('start').style.display='none';showToast('ZERO-യുടെ അന്വേഷണം ആരംഭിക്കുന്നു');
+});
 animate();
 })();
 </script>
