@@ -310,11 +310,62 @@ public class MainActivity extends Activity {
                 spots.add(new Hotspot(245,149,377,231,"WALL SYMBOLS","clue3"));
                 spots.add(new Hotspot(271,245,380,425,"EMERGENCY EXIT","exit"));
             }
+            // Additional cinematic depth pass: contact shadows, practical light falloff,
+            // subtle surface wear and atmospheric dust. Kept inside the room canvas.
+            drawAtmosphere(c);
+
             // understated scene caption; no cartoon-style labels over objects
             rect(c,25,432,375,474,Color.argb(218,13,17,22),7);
             center(c,room==1?"THE STUDY  •  11:42 PM":room==2?"THE ARCHIVE  •  SUBLEVEL B":"CONTROL ROOM  •  RESTRICTED",200,458,11,Color.rgb(218,205,180),true);
             // soft edge vignette to add depth
             rect(c,20,106,380,112,Color.argb(35,0,0,0),1);
+        }
+
+        private void drawAtmosphere(Canvas c) {
+            // Ceiling edge and structural corner falloff.
+            gradient(c,20,106,380,132,
+                    room==1?Color.rgb(66,55,45):room==2?Color.rgb(42,50,46):Color.rgb(35,48,63),
+                    Color.argb(0,8,10,14),0);
+            rect(c,20,106,27,423,Color.argb(34,0,0,0),2);
+            rect(c,373,106,380,423,Color.argb(42,0,0,0),2);
+
+            // Soft practical-light pools; warmer in the study, colder in the facility.
+            int light = room==1?Color.argb(34,255,190,112):
+                        room==2?Color.argb(23,194,177,126):Color.argb(31,100,190,224);
+            glow(c,room==1?207:room==2?245:138,room==1?285:room==2?300:230,
+                    room==1?92:room==2?78:105,light,Color.TRANSPARENT);
+
+            // Contact shadows under furniture and along the floor line.
+            p.setStyle(Paint.Style.FILL);
+            p.setShader(new RadialGradient(245,411,110,
+                    new int[]{Color.argb(105,0,0,0),Color.argb(0,0,0,0)},
+                    null,Shader.TileMode.CLAMP));
+            c.drawOval(135,386,370,452,p);
+            p.setShader(null);
+            p.setShader(new RadialGradient(100,414,72,
+                    new int[]{Color.argb(78,0,0,0),Color.argb(0,0,0,0)},
+                    null,Shader.TileMode.CLAMP));
+            c.drawOval(26,393,176,449,p);
+            p.setShader(null);
+
+            // Fine floor wear and small reflected highlights.
+            for(int i=0;i<26;i++) {
+                float x=27+((i*67+room*23)%344);
+                float y=430+((i*29+room*11)%43);
+                float len=5+(i%7)*3;
+                line(c,x,y,Math.min(376,x+len),y+0.6f,
+                        Color.argb(17+(i%4)*5,238,205,157),.65f);
+            }
+            for(int i=0;i<11;i++) {
+                float x=35+((i*83+room*17)%325);
+                float y=145+((i*53+room*31)%245);
+                circle(c,x,y,0.8f+(i%2)*.45f,
+                        Color.argb(22+(i%3)*9,235,220,190));
+            }
+
+            // Subtle cinematic edge vignette without covering interactive objects.
+            rect(c,20,106,380,112,Color.argb(42,0,0,0),1);
+            rect(c,20,417,380,423,Color.argb(35,0,0,0),1);
         }
 
         private android.graphics.Path path(float[] pts) {
