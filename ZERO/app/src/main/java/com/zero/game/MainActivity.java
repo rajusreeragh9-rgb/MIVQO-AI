@@ -229,7 +229,7 @@ public class MainActivity extends Activity {
             canvas.drawPath(ground, paint);
 
             float[][] centers = {
-                    {-85, -45}, {55, -115}, {-75, 70}, {75, 0}, {-10, 125}, {120, 75}
+                    {-85, -45}, {55, -115}, {-75, 70}, {75, 0}, {-10, 125}, {120, 75}, {0, -185}
             };
 
             for (int i = 0; i < rooms.size(); i++) {
