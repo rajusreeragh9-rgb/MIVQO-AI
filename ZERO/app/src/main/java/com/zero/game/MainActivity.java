@@ -172,14 +172,14 @@ public class MainActivity extends Activity {
         PopupMenu popup = new PopupMenu(this, anchor);
         popup.getMenu().add("▤   Monthly Report");
         popup.getMenu().add("◎   Monthly Savings Target");
-        popup.getMenu().add("↗   Debt List");
+        popup.getMenu().add("↗   കടത്തിന്റെ കണക്ക്");
         popup.getMenu().add("◈   Set Opening Balance");
         popup.getMenu().add("⌗   Calculator");
         popup.setOnMenuItemClickListener(item -> {
             String title = item.getTitle().toString();
             if (title.contains("Monthly Report")) monthlyReport(0);
             else if (title.contains("Monthly Savings Target")) savingsGoalDialog();
-            else if (title.contains("Debt List")) debtListDialog();
+            else if (title.contains("കടത്തിന്റെ കണക്ക്")) debtListDialog();
             else if (title.contains("Set Opening Balance")) openingDialog();
             else if (title.contains("Calculator")) calculatorDialog();
             return true;
@@ -571,12 +571,12 @@ public class MainActivity extends Activity {
                 else { lentOutstanding += remaining; lentCount++; }
             }
         }
-        TextView lentSummary = label("MONEY YOU LENT  ·  " + money(lentOutstanding) + "   (" + lentCount + " open)", 13, green, true);
+        TextView lentSummary = label(നിങ്ങൾ കൊടുത്ത കടം  ·   + money(lentOutstanding) + "   (" + lentCount + " open)", 13, green, true);
         lentSummary.setPadding(0, dp(8), 0, dp(5)); list.addView(lentSummary);
-        TextView borrowedSummary = label("MONEY YOU BORROWED  ·  " + money(borrowedOutstanding) + "   (" + borrowedCount + " open)", 13, 0xFF3978C5, true);
+        TextView borrowedSummary = label(നിങ്ങൾ വാങ്ങിയ കടം  ·   + money(borrowedOutstanding) + "   (" + borrowedCount + " open)", 13, 0xFF3978C5, true);
         borrowedSummary.setPadding(0, dp(5), 0, dp(14)); list.addView(borrowedSummary);
         if (all.length() == 0) {
-            TextView empty = label("No debts recorded yet.\nAdd a transaction and choose a debt category.", 13, muted, false);
+            TextView empty = label("ഇതുവരെ കടം രേഖപ്പെടുത്തിയിട്ടില്ല.\nപുതിയ ഇടപാടിൽ കടത്തിന്റെ വിഭാഗം തിരഞ്ഞെടുക്കുക.", 13, muted, false);
             empty.setPadding(0, dp(18), 0, dp(18)); list.addView(empty);
         }
         for (int i=0;i<all.length();i++) {
@@ -585,22 +585,43 @@ public class MainActivity extends Activity {
             double amount = debt.optDouble("amount", 0);
             double remaining = debt.optDouble("remaining", amount);
             boolean borrowed = "BORROWED".equals(debt.optString("direction", "LENT"));
-            String direction = borrowed ? "BORROWED FROM" : "LENT TO";
+            String direction = borrowed ? "കടം വാങ്ങിയത്" : "കടം കൊടുത്തത്";
             LinearLayout row = vertical();
             row.setPadding(dp(13), dp(12), dp(13), dp(12));
             row.setBackground(bg(Color.WHITE, 14)); row.setElevation(dp(1));
             LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2); rp.bottomMargin = dp(8); list.addView(row, rp);
             row.addView(label(direction + "  ·  " + person, 14, ink, true));
-            row.addView(label("Original amount: " + money(amount), 11, muted, false));
-            String balanceLabel = borrowed ? "You still owe this person: " : "This person still owes you: ";
+            row.addView(label(ആദ്യത്തെ തുക:  + money(amount), 11, muted, false));
+            String balanceLabel = borrowed ? "നിങ്ങൾ ഈ വ്യക്തിക്ക് കൊടുക്കാനുള്ളത്: " : "ഈ വ്യക്തിയിൽ നിന്ന് നിങ്ങൾക്ക് കിട്ടാനുള്ളത്: ";
             row.addView(label(balanceLabel + money(remaining), 14, remaining > 0.009 ? (borrowed ? 0xFFD45C50 : green) : green, true));
             row.addView(label(debt.optString("date", "") + "  ·  " + debt.optString("account", "Cash"), 10, muted, false));
-            if (remaining <= 0.009) row.addView(label("FULLY SETTLED", 10, green, true));
-            else if (remaining < amount - 0.009) row.addView(label("PARTIALLY SETTLED", 10, 0xFFB7791F, true));
+            if (remaining <= 0.009) row.addView(label("മുഴുവനായി തീർന്നു", 10, green, true));
+            else if (remaining < amount - 0.009) row.addView(label("ഭാഗികമായി തീർന്നു", 10, 0xFFB7791F, true));
         }
         ScrollView scroll = new ScrollView(this); scroll.addView(list);
-        new AlertDialog.Builder(this).setTitle("Debt list").setView(scroll)
+        new AlertDialog.Builder(this).setTitle("കടത്തിന്റെ കണക്ക്").setView(scroll)
             .setPositiveButton("Close", null).show();
+    }
+
+
+    private String categoryInternalName(String shown) {
+        switch (shown) {
+            case "ഭക്ഷണം": return "Food";
+            case "യാത്ര": return "Travel";
+            case "ഷോപ്പിംഗ്": return "Shopping";
+            case "ബില്ലുകൾ": return "Bills";
+            case "ആരോഗ്യം": return "Health";
+            case "വിനോദം": return "Entertainment";
+            case "പണം മാറ്റിയത്": return "Transfer";
+            case "കടം കൊടുത്തത്": return "Debt";
+            case "കടം തിരികെ കൊടുത്തത്": return "Debt Returned";
+            case "ശമ്പളം": return "Salary";
+            case "ബിസിനസ്": return "Business";
+            case "കടം വാങ്ങിയത്": return "Debt Received";
+            case "കടം തിരികെ കിട്ടിയത്": return "Debt Repaid";
+            case "മറ്റുള്ളവ": return "Other";
+            default: return shown;
+        }
     }
 
     private void addDialog() {
@@ -616,12 +637,12 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,dp(48));ap.topMargin=dp(9);form.addView(account,ap);
 
         Spinner category=new Spinner(this);
-        String[] expenseCategories={"Food","Travel","Shopping","Bills","Health","Entertainment","Transfer","Debt","Debt Returned","Other"};
-        String[] incomeCategories={"Salary","Business","Debt Received","Debt Repaid","Other"};
+        String[] expenseCategories={"ഭക്ഷണം","യാത്ര","ഷോപ്പിംഗ്","ബില്ലുകൾ","ആരോഗ്യം","വിനോദം","പണം മാറ്റിയത്","കടം കൊടുത്തത്","കടം തിരികെ കൊടുത്തത്","മറ്റുള്ളവ"};
+        String[] incomeCategories={"ശമ്പളം","ബിസിനസ്","കടം വാങ്ങിയത്","കടം തിരികെ കിട്ടിയത്","മറ്റുള്ളവ"};
         category.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,expenseCategories));
         LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,dp(48));cp.topMargin=dp(7);form.addView(category,cp);
 
-        EditText person=input("Person's name",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        EditText person=input("വ്യക്തിയുടെ പേര്",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         LinearLayout.LayoutParams personParams=new LinearLayout.LayoutParams(-1,dp(52));personParams.topMargin=dp(7);form.addView(person,personParams);
         person.setVisibility(View.GONE);
 
@@ -635,7 +656,7 @@ public class MainActivity extends Activity {
         final java.util.ArrayList<String> debtIds = new java.util.ArrayList<>();
         Runnable updateSpecialFields = () -> {
             boolean isIncome = income.isChecked();
-            String selected = category.getSelectedItem() == null ? "" : String.valueOf(category.getSelectedItem());
+            String selected = category.getSelectedItem() == null ? "" : categoryInternalName(String.valueOf(category.getSelectedItem()));
             boolean isNewDebt = (!isIncome && "Debt".equals(selected)) || (isIncome && "Debt Received".equals(selected));
             boolean isSettlement = (isIncome && "Debt Repaid".equals(selected)) || (!isIncome && "Debt Returned".equals(selected));
             boolean settlementOfBorrowed = !isIncome && "Debt Returned".equals(selected);
@@ -651,10 +672,10 @@ public class MainActivity extends Activity {
                     boolean isBorrowedRecord = "BORROWED".equals(d.optString("direction", "LENT"));
                     if (rem > 0.009 && isBorrowedRecord == settlementOfBorrowed) {
                         debtIds.add(d.optString("id"));
-                        labels.add(d.optString("person") + " · " + money(rem) + " due");
+                        labels.add(d.optString("person") + " · " + money(rem) + " ബാക്കി");
                     }
                 }
-                if (labels.isEmpty()) labels.add("No outstanding debts");
+                if (labels.isEmpty()) labels.add("ബാക്കി കടമില്ല");
                 debtPicker.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,labels));
             }
         };
@@ -675,7 +696,7 @@ public class MainActivity extends Activity {
             try { value=Double.parseDouble(amount.getText().toString().trim()); if(value<=0||Double.isInfinite(value)||Double.isNaN(value))throw new Exception(); }
             catch(Exception e){amount.setError("Enter a valid amount");return;}
             boolean isIncome = income.isChecked();
-            String selectedCategory = String.valueOf(category.getSelectedItem());
+            String selectedCategory = categoryInternalName(String.valueOf(category.getSelectedItem()));
             JSONObject o=new JSONObject();
             try {
                 String accountValue=account.getSelectedItemPosition()==0?"Cash":"Bank";
@@ -686,7 +707,7 @@ public class MainActivity extends Activity {
                 boolean settleBorrowedDebt = !isIncome && "Debt Returned".equals(selectedCategory);
                 if (newLentDebt || newBorrowedDebt) {
                     String otherPerson=person.getText().toString().trim();
-                    if (otherPerson.isEmpty()) { person.setError("Enter the person's name"); return; }
+                    if (otherPerson.isEmpty()) { person.setError("വ്യക്തിയുടെ പേര് നൽകുക"); return; }
                     String debtId=String.valueOf(System.currentTimeMillis());
                     JSONObject debt=new JSONObject();
                     debt.put("id",debtId); debt.put("person",otherPerson); debt.put("amount",value);
@@ -696,18 +717,18 @@ public class MainActivity extends Activity {
                 }
                 if (settleLentDebt || settleBorrowedDebt) {
                     if (debtIds.isEmpty() || debtPicker.getSelectedItemPosition()<0 || debtPicker.getSelectedItemPosition()>=debtIds.size()) {
-                        Toast.makeText(this,"There are no outstanding debts to select.",Toast.LENGTH_SHORT).show(); return;
+                        Toast.makeText(this,"തിരഞ്ഞെടുക്കാൻ ബാക്കി കടമില്ല.",Toast.LENGTH_SHORT).show(); return;
                     }
                     String debtId=debtIds.get(debtPicker.getSelectedItemPosition());
                     JSONObject selectedDebt=null;
                     for(int i=0;i<getDebts().length();i++){JSONObject d=getDebts().optJSONObject(i);if(d!=null&&debtId.equals(d.optString("id"))){selectedDebt=d;break;}}
-                    if(selectedDebt==null){Toast.makeText(this,"Debt record not found.",Toast.LENGTH_SHORT).show();return;}
+                    if(selectedDebt==null){Toast.makeText(this,"കടത്തിന്റെ രേഖ കണ്ടെത്താനായില്ല.",Toast.LENGTH_SHORT).show();return;}
                     boolean selectedIsBorrowed = "BORROWED".equals(selectedDebt.optString("direction", "LENT"));
                     if (selectedIsBorrowed != settleBorrowedDebt) {
-                        Toast.makeText(this,"Select a matching debt record.",Toast.LENGTH_SHORT).show(); return;
+                        Toast.makeText(this,"ശരിയായ കടത്തിന്റെ രേഖ തിരഞ്ഞെടുക്കുക.",Toast.LENGTH_SHORT).show(); return;
                     }
                     double remaining=selectedDebt.optDouble("remaining",selectedDebt.optDouble("amount",0));
-                    if(value>remaining+0.009){amount.setError("Cannot exceed remaining debt: "+money(remaining));return;}
+                    if(value>remaining+0.009){amount.setError("ബാക്കിയുള്ള കടത്തേക്കാൾ കൂടുതൽ തുക നൽകാനാവില്ല: "+money(remaining));return;}
                     selectedDebt.put("remaining",Math.max(0,remaining-value));
                     selectedDebt.put("lastPaid",dateValue);
                     saveDebts(getDebts()); o.put("debtId",debtId);
