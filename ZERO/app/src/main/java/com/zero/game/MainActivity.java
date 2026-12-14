@@ -1,296 +1,194 @@
 package com.zero.game;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.RectF;
 import android.os.Bundle;
+import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
-import android.graphics.Typeface;
+import android.widget.Toast;
 
 import java.util.ArrayList;
 
 public class MainActivity extends Activity {
+    private static final int FLOOR_W = 360, FLOOR_H = 520, GRID = 10;
     private final ArrayList<Room> rooms = new ArrayList<>();
-    private PlanView planView;
+    private PlanView plan;
     private TextView status;
-    private boolean show3D = true;
+    private boolean mode3D = false;
+    private int selected = -1;
+    private int nextId = 1;
+    private SharedPreferences prefs;
 
     private static class Room {
         String name;
+        float x, y, w, h;
         int color;
-        Room(String name, int color) {
-            this.name = name;
-            this.color = color;
+        Room(String n, float px, float py, float pw, float ph, int c) {
+            name=n; x=px; y=py; w=pw; h=ph; color=c;
         }
     }
 
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        getWindow().setStatusBarColor(Color.rgb(20, 39, 33));
-        getWindow().setNavigationBarColor(Color.rgb(20, 39, 33));
-
-        rooms.add(new Room("LIVING ROOM", 0xFFE9D5B0));
-        rooms.add(new Room("BEDROOM", 0xFFD8C6EA));
-        rooms.add(new Room("KITCHEN", 0xFFBFDCCB));
-
-        buildScreen();
-    }
-
-    private int dp(float value) {
-        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
-    }
-
-    private void buildScreen() {
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(0xFFF3F5F2);
-        setContentView(root);
-
-        LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.VERTICAL);
-        header.setPadding(dp(20), dp(18), dp(20), dp(16));
-        header.setBackgroundColor(0xFF142721);
-
-        TextView title = new TextView(this);
-        title.setText("ZERO ARCHITECT");
-        title.setTextColor(Color.WHITE);
-        title.setTextSize(21);
-        title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        header.addView(title);
-
-        TextView subtitle = new TextView(this);
-        subtitle.setText("HOUSE DESIGN • SAMPLE VERSION");
-        subtitle.setTextColor(0xFFB7C9C0);
-        subtitle.setTextSize(11);
-        LinearLayout.LayoutParams subParams = new LinearLayout.LayoutParams(-2, -2);
-        subParams.topMargin = dp(4);
-        header.addView(subtitle, subParams);
-        root.addView(header);
-
-        LinearLayout controls = new LinearLayout(this);
-        controls.setPadding(dp(10), dp(9), dp(10), dp(9));
-        controls.setBackgroundColor(Color.WHITE);
-
-        Button modeButton = makeButton("2D / 3D");
-        modeButton.setOnClickListener(v -> {
-            show3D = !show3D;
-            refreshView();
-        });
-        controls.addView(modeButton);
-
-        Button addButton = makeButton("+ Add Room");
-        addButton.setOnClickListener(v -> {
-            String[] names = {"DINING ROOM", "BATHROOM", "STUDY ROOM", "GARAGE"};
-            int[] colors = {0xFFF0D5A8, 0xFFB9DDE5, 0xFFD1DCEB, 0xFFD7D7D7};
-            int index = rooms.size() - 3;
-            if (index >= names.length) {
-                status.setText("Sample limit reached. More tools will be added later.");
-            } else {
-                rooms.add(new Room(names[index], colors[index]));
-                refreshView();
-            }
-        });
-        LinearLayout.LayoutParams addParams = new LinearLayout.LayoutParams(-2, dp(44));
-        addParams.leftMargin = dp(8);
-        controls.addView(addButton, addParams);
-        root.addView(controls);
-
-        status = new TextView(this);
-        status.setTextColor(0xFF34443D);
-        status.setTextSize(12);
-        status.setPadding(dp(14), dp(10), dp(14), dp(10));
-        status.setBackgroundColor(0xFFE7EEE9);
-        root.addView(status);
-
-        planView = new PlanView();
-        root.addView(planView, new LinearLayout.LayoutParams(-1, 0, 1));
-
-        TextView footer = new TextView(this);
-        footer.setText("SAMPLE BUILD  •  Basic room layout and 3D preview");
-        footer.setTextColor(0xFF68766F);
-        footer.setTextSize(10);
-        footer.setGravity(android.view.Gravity.CENTER);
-        footer.setPadding(dp(8), dp(12), dp(8), dp(12));
-        root.addView(footer);
-
-        refreshView();
-    }
-
-    private Button makeButton(String text) {
-        Button button = new Button(this);
-        button.setText(text);
-        button.setTextSize(12);
-        button.setAllCaps(false);
-        button.setTextColor(Color.WHITE);
-        button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF245B49));
-        return button;
-    }
-
-    private void refreshView() {
-        if (status != null) {
-            status.setText((show3D ? "3D preview" : "2D floor plan")
-                    + "   •   " + rooms.size() + " sample rooms");
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        getWindow().setStatusBarColor(0xFF142721);
+        getWindow().setNavigationBarColor(0xFF142721);
+        prefs=getSharedPreferences("zero_architect",MODE_PRIVATE);
+        if (!loadPlan()) {
+            rooms.add(new Room("LIVING ROOM",10,10,170,160,0xFFE9D5B0));
+            rooms.add(new Room("BEDROOM",180,10,170,160,0xFFD8C6EA));
+            rooms.add(new Room("KITCHEN",10,170,160,130,0xFFBFDCCB));
         }
-        if (planView != null) planView.invalidate();
+        buildUi();
+    }
+
+    private int dp(float v) { return (int)(v*getResources().getDisplayMetrics().density+0.5f); }
+    private void buildUi() {
+        LinearLayout root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setBackgroundColor(0xFFF2F5F2); setContentView(root);
+        LinearLayout header=new LinearLayout(this); header.setOrientation(LinearLayout.VERTICAL); header.setPadding(dp(18),dp(13),dp(18),dp(12)); header.setBackgroundColor(0xFF142721);
+        TextView title=new TextView(this); title.setText("ZERO ARCHITECT"); title.setTextColor(Color.WHITE); title.setTextSize(20); title.setTypeface(null,1); header.addView(title);
+        TextView sub=new TextView(this); sub.setText("HOUSE PLAN DESIGNER"); sub.setTextColor(0xFFB7C9C0); sub.setTextSize(10); header.addView(sub); root.addView(header);
+
+        LinearLayout row1=toolbar(root), row2=toolbar(root);
+        addButton(row1,"2D / 3D",()->{mode3D=!mode3D; refresh();});
+        addButton(row1,"+ Add room",this::showAddDialog);
+        addButton(row1,"Save",()->{savePlan(); toast("Plan saved on this device");});
+        addButton(row2,"Rename",this::renameSelected);
+        addButton(row2,"Delete",this::deleteSelected);
+        addButton(row2,"Reset",this::confirmReset);
+
+        status=new TextView(this); status.setTextColor(0xFF34443D); status.setTextSize(12); status.setPadding(dp(12),dp(8),dp(12),dp(8)); status.setBackgroundColor(0xFFE4ECE6); root.addView(status);
+        plan=new PlanView(); root.addView(plan,new LinearLayout.LayoutParams(-1,0,1));
+        TextView hint=new TextView(this); hint.setText("2D: tap a room to select • drag to move • drag corner to resize • grid snap 10 units"); hint.setTextColor(0xFF52645A); hint.setTextSize(10); hint.setGravity(Gravity.CENTER); hint.setPadding(dp(8),dp(8),dp(8),dp(8)); root.addView(hint);
+        refresh();
+    }
+    private LinearLayout toolbar(LinearLayout root) {
+        LinearLayout r=new LinearLayout(this); r.setPadding(dp(6),dp(5),dp(6),dp(5)); r.setGravity(Gravity.CENTER); r.setBackgroundColor(Color.WHITE); root.addView(r); return r;
+    }
+    private void addButton(LinearLayout row,String label,Runnable action) {
+        Button b=new Button(this); b.setText(label); b.setTextSize(11); b.setAllCaps(false); b.setTextColor(Color.WHITE); b.setPadding(dp(5),0,dp(5),0);
+        b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF245B49));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(42),1); lp.setMargins(dp(3),0,dp(3),0); row.addView(b,lp); b.setOnClickListener(v->action.run());
+    }
+    private void refresh() {
+        if(status!=null) status.setText((mode3D?"3D preview":"2D editor")+"  •  "+rooms.size()+" rooms"+(selected>=0&&selected<rooms.size()?"  •  Selected: "+rooms.get(selected).name:""));
+        if(plan!=null) plan.invalidate();
+    }
+    private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
+
+    private void showAddDialog() {
+        String[] names={"Living Room","Bedroom","Kitchen","Dining Room","Bathroom","Study Room","Garage","Balcony","Store Room"};
+        int[] colors={0xFFE9D5B0,0xFFD8C6EA,0xFFBFDCCB,0xFFF0D5A8,0xFFB9DDE5,0xFFD1DCEB,0xFFD7D7D7,0xFFD7E8D0,0xFFE8D9C8};
+        new AlertDialog.Builder(this).setTitle("Add a room").setItems(names,(d,which)->{
+            float[][] spots={{10,10},{190,10},{10,180},{190,180},{10,330},{190,330},{10,10},{190,10},{10,180}};
+            float x=spots[(rooms.size())%spots.length][0], y=spots[(rooms.size())%spots.length][1];
+            rooms.add(new Room(names[which].toUpperCase(),x,y,150,130,colors[which])); selected=rooms.size()-1; mode3D=false; refresh();
+        }).show();
+    }
+    private void renameSelected() {
+        if(!validSelection()) return;
+        EditText input=new EditText(this); input.setSingleLine(true); input.setText(rooms.get(selected).name);
+        new AlertDialog.Builder(this).setTitle("Room name").setView(input).setNegativeButton("Cancel",null).setPositiveButton("Apply",(d,w)->{
+            String value=input.getText().toString().trim(); if(!value.isEmpty()){rooms.get(selected).name=value.toUpperCase(); refresh();}
+        }).show();
+    }
+    private boolean validSelection(){if(selected<0||selected>=rooms.size()){toast("Select a room first");return false;}return true;}
+    private void deleteSelected(){if(!validSelection())return; rooms.remove(selected); selected=-1; refresh();}
+    private void confirmReset(){new AlertDialog.Builder(this).setTitle("Reset floor plan?").setMessage("This will replace the current plan with the starter layout.").setNegativeButton("Cancel",null).setPositiveButton("Reset",(d,w)->{
+        rooms.clear(); rooms.add(new Room("LIVING ROOM",10,10,170,160,0xFFE9D5B0)); rooms.add(new Room("BEDROOM",180,10,170,160,0xFFD8C6EA)); rooms.add(new Room("KITCHEN",10,170,160,130,0xFFBFDCCB)); selected=-1; refresh();
+    }).show();}
+
+    private void savePlan(){
+        StringBuilder data=new StringBuilder(); for(Room r:rooms){data.append(escape(r.name)).append('|').append(r.x).append('|').append(r.y).append('|').append(r.w).append('|').append(r.h).append('|').append(r.color).append(';');}
+        prefs.edit().putString("plan",data.toString()).putInt("nextId",nextId).apply();
+    }
+    private String escape(String s){return s.replace("%","%25").replace("|","%7C").replace(";","%3B");}
+    private boolean loadPlan(){
+        String data=prefs.getString("plan",null); if(data==null||data.isEmpty())return false;
+        try { for(String item:data.split(";")){if(item.isEmpty())continue;String[] p=item.split("\\|");rooms.add(new Room(p[0].replace("%3B",";").replace("%7C","|").replace("%25","%"),Float.parseFloat(p[1]),Float.parseFloat(p[2]),Float.parseFloat(p[3]),Float.parseFloat(p[4]),Integer.parseInt(p[5])));} return !rooms.isEmpty(); }
+        catch(Exception e){rooms.clear();return false;}
     }
 
     private class PlanView extends View {
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-        PlanView() {
-            super(MainActivity.this);
-            setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+        private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+        private float scale=1, ox=0, oy=0, downX, downY, startX, startY, startW, startH;
+        private int drag=-1; private boolean resizing=false, moved=false;
+        PlanView(){super(MainActivity.this);setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
+        private void calculateTransform(){
+            float availW=getWidth()-dp(36), availH=getHeight()-dp(36);
+            scale=Math.min(availW/FLOOR_W,availH/FLOOR_H); scale=Math.max(0.1f,scale);
+            ox=(getWidth()-FLOOR_W*scale)/2f; oy=(getHeight()-FLOOR_H*scale)/2f;
         }
-
-        @Override
-        protected void onDraw(Canvas canvas) {
-            super.onDraw(canvas);
-            canvas.drawColor(0xFFF3F5F2);
-            if (show3D) drawIsometric(canvas);
-            else drawFloorPlan(canvas);
+        private float snap(float v){return Math.round(v/GRID)*GRID;}
+        @Override protected void onDraw(Canvas c){
+            super.onDraw(c); c.drawColor(0xFFF2F5F2); calculateTransform(); c.save(); c.translate(ox,oy); c.scale(scale,scale);
+            if(mode3D) draw3D(c); else draw2D(c); c.restore();
         }
-
-        private void drawFloorPlan(Canvas canvas) {
-            float width = getWidth();
-            float height = getHeight();
-            float scale = Math.min((width - dp(36)) / 340f, (height - dp(50)) / 420f);
-            scale = Math.max(0.1f, scale);
-            canvas.save();
-            canvas.translate((width - 340 * scale) / 2f, (height - 420 * scale) / 2f);
-            canvas.scale(scale, scale);
-
-            paint.setColor(Color.WHITE);
-            paint.setStyle(Paint.Style.FILL);
-            canvas.drawRoundRect(0, 0, 340, 420, 12, 12, paint);
-
-            paint.setColor(0xFFE2E9E4);
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(1);
-            for (int x = 0; x <= 340; x += 20) canvas.drawLine(x, 0, x, 420, paint);
-            for (int y = 0; y <= 420; y += 20) canvas.drawLine(0, y, 340, y, paint);
-
-            float[][] positions = {
-                    {20, 20, 190, 180},
-                    {200, 20, 320, 180},
-                    {20, 190, 160, 300},
-                    {170, 190, 320, 300},
-                    {20, 310, 160, 400},
-                    {170, 310, 320, 400},
-                    {20, 20, 160, 130}
-            };
-
-            for (int i = 0; i < rooms.size(); i++) {
-                float[] r = positions[i];
-                paint.setStyle(Paint.Style.FILL);
-                paint.setColor(rooms.get(i).color);
-                canvas.drawRect(r[0], r[1], r[2], r[3], paint);
-                paint.setStyle(Paint.Style.STROKE);
-                paint.setStrokeWidth(4);
-                paint.setColor(0xFF34483D);
-                canvas.drawRect(r[0], r[1], r[2], r[3], paint);
-                paint.setStyle(Paint.Style.FILL);
-                paint.setColor(0xFF26372F);
-                paint.setTextAlign(Paint.Align.CENTER);
-                paint.setTextSize(12);
-                paint.setTypeface(Typeface.DEFAULT_BOLD);
-                canvas.drawText(rooms.get(i).name, (r[0] + r[2]) / 2f, (r[1] + r[3]) / 2f, paint);
+        private void draw2D(Canvas c){
+            p.setStyle(Paint.Style.FILL);p.setColor(Color.WHITE);c.drawRoundRect(0,0,FLOOR_W,FLOOR_H,8,8,p);
+            p.setColor(0xFFE3EAE5);p.setStrokeWidth(0.7f);p.setStyle(Paint.Style.STROKE);
+            for(int x=0;x<=FLOOR_W;x+=GRID)c.drawLine(x,0,x,FLOOR_H,p);
+            for(int y=0;y<=FLOOR_H;y+=GRID)c.drawLine(0,y,FLOOR_W,y,p);
+            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(5);p.setColor(0xFF263B31);c.drawRect(0,0,FLOOR_W,FLOOR_H,p);
+            for(int i=0;i<rooms.size();i++){
+                Room r=rooms.get(i); RectF box=new RectF(r.x,r.y,r.x+r.w,r.y+r.h);
+                p.setStyle(Paint.Style.FILL);p.setColor(r.color);c.drawRect(box,p);
+                p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(i==selected?4:2.5f);p.setColor(i==selected?0xFF167B55:0xFF35483E);c.drawRect(box,p);
+                p.setStyle(Paint.Style.FILL);p.setColor(0xFF26372F);p.setTextAlign(Paint.Align.CENTER);p.setTextSize(12);p.setFakeBoldText(true);
+                c.drawText(r.name,box.centerX(),box.centerY(),p);
+                if(i==selected){p.setColor(0xFF167B55);c.drawCircle(r.x+r.w,r.y+r.h,9,p);p.setColor(Color.WHITE);c.drawCircle(r.x+r.w,r.y+r.h,3,p);}
             }
-            paint.setStyle(Paint.Style.FILL);
-            paint.setTextAlign(Paint.Align.LEFT);
-            paint.setTextSize(10);
-            paint.setColor(0xFF52645A);
-            canvas.drawText("SAMPLE 2D FLOOR PLAN", 12, 414, paint);
-            canvas.restore();
+            p.setStyle(Paint.Style.FILL);p.setColor(0xFF65746B);p.setTextAlign(Paint.Align.LEFT);p.setTextSize(9);p.setFakeBoldText(false);c.drawText("FLOOR PLAN  •  GRID 10",8,FLOOR_H-8,p);
         }
-
-        private void drawIsometric(Canvas canvas) {
-            float width = getWidth();
-            float height = getHeight();
-            float scale = Math.min((width - dp(50)) / 380f, (height - dp(70)) / 390f);
-            scale = Math.max(0.1f, scale);
-            canvas.save();
-            canvas.translate(width / 2f, height / 2f - dp(15));
-            canvas.scale(scale, scale);
-
-            paint.setStyle(Paint.Style.FILL);
-            paint.setColor(0xFFE0E7E1);
-            Path ground = new Path();
-            ground.moveTo(0, -145);
-            ground.lineTo(180, -55);
-            ground.lineTo(0, 35);
-            ground.lineTo(-180, -55);
-            ground.close();
-            canvas.drawPath(ground, paint);
-
-            float[][] centers = {
-                    {-85, -45}, {55, -115}, {-75, 70}, {75, 0}, {-10, 125}, {120, 75}, {0, -185}
-            };
-
-            for (int i = 0; i < rooms.size(); i++) {
-                float x = centers[i][0];
-                float y = centers[i][1];
-                float w = 115;
-                float d = 75;
-                float wall = 62;
-
-                Path top = new Path();
-                top.moveTo(x, y - d / 2);
-                top.lineTo(x + w / 2, y);
-                top.lineTo(x, y + d / 2);
-                top.lineTo(x - w / 2, y);
-                top.close();
-
-                Path left = new Path();
-                left.moveTo(x - w / 2, y);
-                left.lineTo(x, y + d / 2);
-                left.lineTo(x, y + d / 2 + wall);
-                left.lineTo(x - w / 2, y + wall);
-                left.close();
-
-                Path right = new Path();
-                right.moveTo(x, y + d / 2);
-                right.lineTo(x + w / 2, y);
-                right.lineTo(x + w / 2, y + wall);
-                right.lineTo(x, y + d / 2 + wall);
-                right.close();
-
-                paint.setColor(darken(rooms.get(i).color, 0.68f));
-                canvas.drawPath(left, paint);
-                paint.setColor(darken(rooms.get(i).color, 0.52f));
-                canvas.drawPath(right, paint);
-                paint.setColor(rooms.get(i).color);
-                canvas.drawPath(top, paint);
-                paint.setStyle(Paint.Style.STROKE);
-                paint.setStrokeWidth(2.5f);
-                paint.setColor(0xFF35463E);
-                canvas.drawPath(top, paint);
-                paint.setStyle(Paint.Style.FILL);
-                paint.setColor(0xFF26372F);
-                paint.setTextAlign(Paint.Align.CENTER);
-                paint.setTextSize(10);
-                paint.setTypeface(Typeface.DEFAULT_BOLD);
-                canvas.drawText(rooms.get(i).name, x, y + 4, paint);
+        private void draw3D(Canvas c){
+            p.setStyle(Paint.Style.FILL);p.setColor(0xFFE1E8E2);Path ground=new Path();ground.moveTo(FLOOR_W/2f,10);ground.lineTo(FLOOR_W-8,FLOOR_H/2f);ground.lineTo(FLOOR_W/2f,FLOOR_H-10);ground.lineTo(8,FLOOR_H/2f);ground.close();c.drawPath(ground,p);
+            // Isometric room blocks are projected from the same editable floor-plan coordinates.
+            for(Room r:rooms){
+                float cx=180+(r.x+r.w/2-180)*0.55f-(r.y+r.h/2-260)*0.30f;
+                float cy=260+(r.x+r.w/2-180)*0.22f+(r.y+r.h/2-260)*0.22f;
+                float rw=r.w*0.48f, rh=r.h*0.25f, wall=35;
+                Path top=new Path();top.moveTo(cx,cy-rh);top.lineTo(cx+rw,cy);top.lineTo(cx,cy+rh);top.lineTo(cx-rw,cy);top.close();
+                Path left=new Path();left.moveTo(cx-rw,cy);left.lineTo(cx,cy+rh);left.lineTo(cx,cy+rh+wall);left.lineTo(cx-rw,cy+wall);left.close();
+                Path right=new Path();right.moveTo(cx,cy+rh);right.lineTo(cx+rw,cy);right.lineTo(cx+rw,cy+wall);right.lineTo(cx,cy+rh+wall);right.close();
+                p.setColor(darken(r.color,.62f));c.drawPath(left,p);p.setColor(darken(r.color,.48f));c.drawPath(right,p);p.setColor(r.color);c.drawPath(top,p);
+                p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);p.setColor(0xFF35463E);c.drawPath(top,p);p.setStyle(Paint.Style.FILL);
+                p.setTextAlign(Paint.Align.CENTER);p.setTextSize(9);p.setFakeBoldText(true);p.setColor(0xFF26372F);c.drawText(r.name,cx,cy+3,p);
             }
-
-            paint.setTextAlign(Paint.Align.CENTER);
-            paint.setTextSize(12);
-            paint.setColor(0xFF52645A);
-            canvas.drawText("ISOMETRIC HOUSE PREVIEW", 0, 225, paint);
-            canvas.restore();
+            p.setFakeBoldText(false);p.setTextSize(10);p.setTextAlign(Paint.Align.CENTER);p.setColor(0xFF52645A);c.drawText("3D CONCEPT PREVIEW",180,FLOOR_H-8,p);
         }
-
-        private int darken(int color, float factor) {
-            return Color.rgb(
-                    Math.max(0, Math.min(255, (int) (Color.red(color) * factor))),
-                    Math.max(0, Math.min(255, (int) (Color.green(color) * factor))),
-                    Math.max(0, Math.min(255, (int) (Color.blue(color) * factor)))
-            );
+        private int darken(int color,float f){return Color.rgb((int)(Color.red(color)*f),(int)(Color.green(color)*f),(int)(Color.blue(color)*f));}
+        private int hitRoom(float x,float y){
+            for(int i=rooms.size()-1;i>=0;i--){Room r=rooms.get(i);if(x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h)return i;}return -1;
+        }
+        @Override public boolean onTouchEvent(MotionEvent e){
+            if(mode3D)return true;
+            float x=(e.getX()-ox)/scale, y=(e.getY()-oy)/scale;
+            switch(e.getAction()){
+                case MotionEvent.ACTION_DOWN:
+                    downX=x;downY=y;drag=hitRoom(x,y);selected=drag;resizing=false;moved=false;
+                    if(drag>=0){Room r=rooms.get(drag);startX=r.x;startY=r.y;startW=r.w;startH=r.h;resizing=Math.abs(x-(r.x+r.w))<22&&Math.abs(y-(r.y+r.h))<22;}
+                    refresh();return true;
+                case MotionEvent.ACTION_MOVE:
+                    if(drag>=0){Room r=rooms.get(drag);float dx=x-downX,dy=y-downY;
+                        if(Math.abs(dx)>2||Math.abs(dy)>2)moved=true;
+                        if(resizing){r.w=Math.max(60,Math.min(FLOOR_W-startX,snap(startW+dx)));r.h=Math.max(60,Math.min(FLOOR_H-startY,snap(startH+dy)));}
+                        else{r.x=Math.max(0,Math.min(FLOOR_W-r.w,snap(startX+dx)));r.y=Math.max(0,Math.min(FLOOR_H-r.h,snap(startY+dy)));}
+                        invalidate();}return true;
+                case MotionEvent.ACTION_UP:
+                    if(drag>=0&&moved)savePlan();drag=-1;return true;
+            }return true;
         }
     }
+    @Override protected void onPause(){super.onPause();savePlan();}
 }
