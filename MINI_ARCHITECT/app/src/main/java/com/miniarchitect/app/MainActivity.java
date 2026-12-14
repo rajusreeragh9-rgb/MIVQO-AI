@@ -5,6 +5,8 @@ import android.app.AlertDialog;
 import android.graphics.*;
 import android.os.Bundle;
 import android.content.*;
+import android.Manifest;
+import android.content.pm.PackageManager;
 import android.content.ContentValues;
 import android.net.Uri;
 import android.os.Build;
@@ -223,6 +225,10 @@ public class MainActivity extends Activity {
     }
 
     private void exportPlan() {
+        if (Build.VERSION.SDK_INT < 29 && checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, 72);
+            return;
+        }
         try {
             Bitmap bitmap=Bitmap.createBitmap(1800,1300,Bitmap.Config.ARGB_8888);
             Canvas c=new Canvas(bitmap);
@@ -244,6 +250,14 @@ public class MainActivity extends Activity {
             Toast.makeText(this,"PNG exported to Pictures / MiniArchitect",Toast.LENGTH_LONG).show();
         } catch(Exception e) {
             Toast.makeText(this,"Export failed: "+e.getMessage(),Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 72) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) exportPlan();
+            else Toast.makeText(this, "Storage permission is needed to export the PNG.", Toast.LENGTH_LONG).show();
         }
     }
 
