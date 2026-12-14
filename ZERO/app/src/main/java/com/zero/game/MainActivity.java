@@ -138,9 +138,10 @@ public class MainActivity extends Activity {
         private int drag=-1; private boolean resizing=false, moved=false;
         PlanView(){super(MainActivity.this);setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
         private void calculateTransform(){
-            float availW=getWidth()-dp(36), availH=getHeight()-dp(36);
-            scale=Math.min(availW/FLOOR_W,availH/FLOOR_H); scale=Math.max(0.1f,scale);
-            ox=(getWidth()-FLOOR_W*scale)/2f; oy=(getHeight()-FLOOR_H*scale)/2f;
+            float virtualW=mode3D?600:FLOOR_W, virtualH=mode3D?400:FLOOR_H;
+            float availW=getWidth()-dp(28), availH=getHeight()-dp(28);
+            scale=Math.min(availW/virtualW,availH/virtualH); scale=Math.max(0.1f,scale);
+            ox=(getWidth()-virtualW*scale)/2f; oy=(getHeight()-virtualH*scale)/2f;
         }
         private float snap(float v){return Math.round(v/GRID)*GRID;}
         @Override protected void onDraw(Canvas c){
@@ -164,21 +165,66 @@ public class MainActivity extends Activity {
             p.setStyle(Paint.Style.FILL);p.setColor(0xFF65746B);p.setTextAlign(Paint.Align.LEFT);p.setTextSize(9);p.setFakeBoldText(false);c.drawText("FLOOR PLAN  •  GRID 10",8,FLOOR_H-8,p);
         }
         private void draw3D(Canvas c){
-            p.setStyle(Paint.Style.FILL);p.setColor(0xFFE1E8E2);Path ground=new Path();ground.moveTo(FLOOR_W/2f,10);ground.lineTo(FLOOR_W-8,FLOOR_H/2f);ground.lineTo(FLOOR_W/2f,FLOOR_H-10);ground.lineTo(8,FLOOR_H/2f);ground.close();c.drawPath(ground,p);
-            // Isometric room blocks are projected from the same editable floor-plan coordinates.
-            for(Room r:rooms){
-                float cx=180+(r.x+r.w/2-180)*0.55f-(r.y+r.h/2-260)*0.30f;
-                float cy=260+(r.x+r.w/2-180)*0.22f+(r.y+r.h/2-260)*0.22f;
-                float rw=r.w*0.48f, rh=r.h*0.25f, wall=35;
-                Path top=new Path();top.moveTo(cx,cy-rh);top.lineTo(cx+rw,cy);top.lineTo(cx,cy+rh);top.lineTo(cx-rw,cy);top.close();
-                Path left=new Path();left.moveTo(cx-rw,cy);left.lineTo(cx,cy+rh);left.lineTo(cx,cy+rh+wall);left.lineTo(cx-rw,cy+wall);left.close();
-                Path right=new Path();right.moveTo(cx,cy+rh);right.lineTo(cx+rw,cy);right.lineTo(cx+rw,cy+wall);right.lineTo(cx,cy+rh+wall);right.close();
-                p.setColor(darken(r.color,.62f));c.drawPath(left,p);p.setColor(darken(r.color,.48f));c.drawPath(right,p);p.setColor(r.color);c.drawPath(top,p);
-                p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);p.setColor(0xFF35463E);c.drawPath(top,p);p.setStyle(Paint.Style.FILL);
-                p.setTextAlign(Paint.Align.CENTER);p.setTextSize(9);p.setFakeBoldText(true);p.setColor(0xFF26372F);c.drawText(r.name,cx,cy+3,p);
+            // One consistent isometric camera: every room is projected from its real 2D position.
+            final float wallHeight=58f;
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(0xFFE8EEE9);
+            c.drawRoundRect(4,4,596,396,18,18,p);
+
+            // Soft ground shadow and one complete floor slab.
+            Path ground=new Path();
+            ground.moveTo(projectX(0,0),projectY(0,0,0));
+            ground.lineTo(projectX(FLOOR_W,0),projectY(FLOOR_W,0,0));
+            ground.lineTo(projectX(FLOOR_W,FLOOR_H),projectY(FLOOR_W,FLOOR_H,0));
+            ground.lineTo(projectX(0,FLOOR_H),projectY(0,FLOOR_H,0));
+            ground.close();
+            p.setColor(0xFFD4DED6); c.drawPath(ground,p);
+
+            // Draw room floors in depth order so the front rooms sit naturally in the scene.
+            ArrayList<Room> ordered=new ArrayList<>(rooms);
+            ordered.sort((a,b)->Float.compare(a.x+a.y,b.x+b.y));
+            for(Room r:ordered){
+                float x1=r.x, y1=r.y, x2=r.x+r.w, y2=r.y+r.h;
+                Path floor=new Path();
+                floor.moveTo(projectX(x1,y1,0),projectY(x1,y1,0));
+                floor.lineTo(projectX(x2,y1,0),projectY(x2,y1,0));
+                floor.lineTo(projectX(x2,y2,0),projectY(x2,y2,0));
+                floor.lineTo(projectX(x1,y2,0),projectY(x1,y2,0));
+                floor.close();
+
+                // Two visible exterior wall faces, extruded vertically from the same floor coordinates.
+                Path eastWall=new Path();
+                eastWall.moveTo(projectX(x2,y1,0),projectY(x2,y1,0));
+                eastWall.lineTo(projectX(x2,y2,0),projectY(x2,y2,0));
+                eastWall.lineTo(projectX(x2,y2,wallHeight),projectY(x2,y2,wallHeight));
+                eastWall.lineTo(projectX(x2,y1,wallHeight),projectY(x2,y1,wallHeight));
+                eastWall.close();
+
+                Path frontWall=new Path();
+                frontWall.moveTo(projectX(x1,y2,0),projectY(x1,y2,0));
+                frontWall.lineTo(projectX(x2,y2,0),projectY(x2,y2,0));
+                frontWall.lineTo(projectX(x2,y2,wallHeight),projectY(x2,y2,wallHeight));
+                frontWall.lineTo(projectX(x1,y2,wallHeight),projectY(x1,y2,wallHeight));
+                frontWall.close();
+
+                p.setColor(darken(r.color,0.48f)); c.drawPath(eastWall,p);
+                p.setColor(darken(r.color,0.62f)); c.drawPath(frontWall,p);
+                p.setColor(r.color); c.drawPath(floor,p);
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2f);
+                p.setColor(0xFF53665B); c.drawPath(floor,p);
+                p.setStyle(Paint.Style.FILL);
+
+                float tx=projectX((x1+x2)/2f,(y1+y2)/2f,1);
+                float ty=projectY((x1+x2)/2f,(y1+y2)/2f,1);
+                p.setTextAlign(Paint.Align.CENTER); p.setTextSize(10); p.setFakeBoldText(true);
+                p.setColor(0xFF26372F); c.drawText(r.name,tx,ty,p);
             }
-            p.setFakeBoldText(false);p.setTextSize(10);p.setTextAlign(Paint.Align.CENTER);p.setColor(0xFF52645A);c.drawText("3D CONCEPT PREVIEW",180,FLOOR_H-8,p);
+            p.setFakeBoldText(false); p.setTextAlign(Paint.Align.CENTER);
+            p.setTextSize(11); p.setColor(0xFF52645A);
+            c.drawText("3D HOUSE PREVIEW",300,385,p);
         }
+        private float projectX(float x,float y,float z){return 300f+(x-y)*0.64f;}
+        private float projectY(float x,float y,float z){return 35f+(x+y)*0.30f-z;}
         private int darken(int color,float f){return Color.rgb((int)(Color.red(color)*f),(int)(Color.green(color)*f),(int)(Color.blue(color)*f));}
         private int hitRoom(float x,float y){
             for(int i=rooms.size()-1;i>=0;i--){Room r=rooms.get(i);if(x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h)return i;}return -1;
