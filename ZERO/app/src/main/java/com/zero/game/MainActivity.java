@@ -172,12 +172,14 @@ public class MainActivity extends Activity {
         PopupMenu popup = new PopupMenu(this, anchor);
         popup.getMenu().add("▤   Monthly Report");
         popup.getMenu().add("◎   Monthly Savings Target");
+        popup.getMenu().add("↗   Debt List");
         popup.getMenu().add("◈   Set Opening Balance");
         popup.getMenu().add("⌗   Calculator");
         popup.setOnMenuItemClickListener(item -> {
             String title = item.getTitle().toString();
             if (title.contains("Monthly Report")) monthlyReport(0);
             else if (title.contains("Monthly Savings Target")) savingsGoalDialog();
+            else if (title.contains("Debt List")) debtListDialog();
             else if (title.contains("Set Opening Balance")) openingDialog();
             else if (title.contains("Calculator")) calculatorDialog();
             return true;
@@ -542,21 +544,159 @@ public class MainActivity extends Activity {
             catch(Exception e){Toast.makeText(this,"Enter valid non-negative balances.",Toast.LENGTH_LONG).show();}
         }).show();
     }
+
+    private JSONArray loadDebts() {
+        try { return new JSONArray(getSharedPreferences(PREFS, 0).getString("debts", "[]")); }
+        catch (Exception e) { return new JSONArray(); }
+    }
+    private void saveDebts(JSONArray debts) {
+        getSharedPreferences(PREFS, 0).edit().putString("debts", debts.toString()).apply();
+    }
+    private JSONArray debts = null;
+    private JSONArray getDebts() { if (debts == null) debts = loadDebts(); return debts; }
+
+    private void debtListDialog() {
+        JSONArray all = getDebts();
+        LinearLayout list = vertical();
+        list.setPadding(dp(16), dp(8), dp(16), dp(8));
+        double outstanding = 0;
+        int openCount = 0;
+        for (int i=0;i<all.length();i++) {
+            JSONObject debt = all.optJSONObject(i);
+            if (debt == null) continue;
+            double remaining = debt.optDouble("remaining", debt.optDouble("amount", 0));
+            if (remaining > 0.009) { outstanding += remaining; openCount++; }
+        }
+        TextView summary = label("OUTSTANDING  ·  " + money(outstanding) + "   (" + openCount + " open)", 13, green, true);
+        summary.setPadding(0, dp(8), 0, dp(14)); list.addView(summary);
+        if (all.length() == 0) {
+            TextView empty = label("No debts recorded yet.\nAdd an Expense and choose Debt.", 13, muted, false);
+            empty.setPadding(0, dp(18), 0, dp(18)); list.addView(empty);
+        }
+        for (int i=0;i<all.length();i++) {
+            JSONObject debt = all.optJSONObject(i); if (debt == null) continue;
+            String person = debt.optString("person", "Unknown");
+            double amount = debt.optDouble("amount", 0);
+            double remaining = debt.optDouble("remaining", amount);
+            LinearLayout row = vertical();
+            row.setPadding(dp(13), dp(12), dp(13), dp(12));
+            row.setBackground(bg(Color.WHITE, 14)); row.setElevation(dp(1));
+            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2); rp.bottomMargin = dp(8); list.addView(row, rp);
+            row.addView(label(person, 15, ink, true));
+            row.addView(label("Given: " + money(amount) + "   ·   Remaining: " + money(remaining), 12, remaining > 0.009 ? 0xFFD45C50 : green, true));
+            row.addView(label(debt.optString("date", "") + "  ·  " + debt.optString("account", "Cash"), 10, muted, false));
+            if (remaining <= 0.009) row.addView(label("FULLY REPAID", 10, green, true));
+        }
+        ScrollView scroll = new ScrollView(this); scroll.addView(list);
+        new AlertDialog.Builder(this).setTitle("Debt list").setView(scroll)
+            .setPositiveButton("Close", null).show();
+    }
+
     private void addDialog() {
         LinearLayout form=vertical();form.setPadding(dp(20),dp(8),dp(20),dp(4));
         RadioGroup types=new RadioGroup(this);types.setOrientation(0);
         RadioButton income=new RadioButton(this);income.setText("Income");income.setId(View.generateViewId());
         RadioButton expense=new RadioButton(this);expense.setText("Expense");expense.setId(View.generateViewId());expense.setChecked(true);
         types.addView(income);types.addView(expense);form.addView(types);
-        EditText amount=input("Amount (₹)",InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(52));p.topMargin=dp(8);form.addView(amount,p);
-        Spinner account=new Spinner(this);String[] accounts={"Cash in hand","Bank account"};account.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,accounts));LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,dp(48));ap.topMargin=dp(9);form.addView(account,ap);
-        Spinner category=new Spinner(this);String[] expenseCategories={"Food","Travel","Shopping","Bills","Health","Entertainment","Transfer","Other"};String[] incomeCategories={"Salary","Business","Other"};category.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,expenseCategories));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,dp(48));cp.topMargin=dp(7);form.addView(category,cp);
-        types.setOnCheckedChangeListener((group, checkedId) -> {String[] options=checkedId==income.getId()?incomeCategories:expenseCategories;category.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,options));});
-        EditText note=input("Note (optional)",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,dp(52));np.topMargin=dp(7);form.addView(note,np);
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("New transaction").setView(form).setNegativeButton("Cancel",null).setPositiveButton("Save",null).create();
+        EditText amount=input("Amount (₹)",InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(52));p.topMargin=dp(8);form.addView(amount,p);
+        Spinner account=new Spinner(this);String[] accounts={"Cash in hand","Bank account"};
+        account.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,accounts));
+        LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,dp(48));ap.topMargin=dp(9);form.addView(account,ap);
+
+        Spinner category=new Spinner(this);
+        String[] expenseCategories={"Food","Travel","Shopping","Bills","Health","Entertainment","Transfer","Debt","Other"};
+        String[] incomeCategories={"Salary","Business","Debt Repaid","Other"};
+        category.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,expenseCategories));
+        LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,dp(48));cp.topMargin=dp(7);form.addView(category,cp);
+
+        EditText person=input("Who did you lend money to?",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        LinearLayout.LayoutParams personParams=new LinearLayout.LayoutParams(-1,dp(52));personParams.topMargin=dp(7);form.addView(person,personParams);
+        person.setVisibility(View.GONE);
+
+        Spinner debtPicker=new Spinner(this);
+        LinearLayout.LayoutParams debtParams=new LinearLayout.LayoutParams(-1,dp(48));debtParams.topMargin=dp(7);form.addView(debtPicker,debtParams);
+        debtPicker.setVisibility(View.GONE);
+
+        EditText note=input("Note (optional)",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,dp(52));np.topMargin=dp(7);form.addView(note,np);
+
+        final java.util.ArrayList<String> debtIds = new java.util.ArrayList<>();
+        Runnable updateSpecialFields = () -> {
+            boolean isIncome = income.isChecked();
+            String selected = category.getSelectedItem() == null ? "" : String.valueOf(category.getSelectedItem());
+            boolean isDebt = !isIncome && "Debt".equals(selected);
+            boolean isRepayment = isIncome && "Debt Repaid".equals(selected);
+            person.setVisibility(isDebt ? View.VISIBLE : View.GONE);
+            debtPicker.setVisibility(isRepayment ? View.VISIBLE : View.GONE);
+            if (isRepayment) {
+                debtIds.clear();
+                java.util.ArrayList<String> labels = new java.util.ArrayList<>();
+                JSONArray all = getDebts();
+                for (int i=0;i<all.length();i++) {
+                    JSONObject d = all.optJSONObject(i); if (d == null) continue;
+                    double rem = d.optDouble("remaining", d.optDouble("amount",0));
+                    if (rem > 0.009) {
+                        debtIds.add(d.optString("id"));
+                        labels.add(d.optString("person") + " · " + money(rem) + " due");
+                    }
+                }
+                if (labels.isEmpty()) labels.add("No outstanding debts");
+                debtPicker.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,labels));
+            }
+        };
+        category.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) { updateSpecialFields.run(); }
+            public void onNothingSelected(android.widget.AdapterView<?> parent) { updateSpecialFields.run(); }
+        });
+        types.setOnCheckedChangeListener((group, checkedId) -> {
+            String[] options=checkedId==income.getId()?incomeCategories:expenseCategories;
+            category.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,options));
+            updateSpecialFields.run();
+        });
+
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("New transaction").setView(form)
+            .setNegativeButton("Cancel",null).setPositiveButton("Save",null).create();
         dialog.setOnShowListener(x->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
-            double value;try{value=Double.parseDouble(amount.getText().toString().trim());if(value<=0||Double.isInfinite(value)||Double.isNaN(value))throw new Exception();}catch(Exception e){amount.setError("Enter a valid amount");return;}
-            JSONObject o=new JSONObject();try{o.put("type",income.isChecked()?"Income":"Expense");o.put("amount",value);o.put("account",account.getSelectedItemPosition()==0?"Cash":"Bank");o.put("category",String.valueOf(category.getSelectedItem()));o.put("note",note.getText().toString().trim());o.put("date",new SimpleDateFormat("dd MMM yyyy",Locale.getDefault()).format(new Date()));o.put("created",System.currentTimeMillis());transactions.put(o);save();refresh();dialog.dismiss();}catch(Exception ignored){}
-        }));dialog.show();
+            double value;
+            try { value=Double.parseDouble(amount.getText().toString().trim()); if(value<=0||Double.isInfinite(value)||Double.isNaN(value))throw new Exception(); }
+            catch(Exception e){amount.setError("Enter a valid amount");return;}
+            boolean isIncome = income.isChecked();
+            String selectedCategory = String.valueOf(category.getSelectedItem());
+            JSONObject o=new JSONObject();
+            try {
+                String accountValue=account.getSelectedItemPosition()==0?"Cash":"Bank";
+                String dateValue=new SimpleDateFormat("dd MMM yyyy",Locale.getDefault()).format(new Date());
+                if (!isIncome && "Debt".equals(selectedCategory)) {
+                    String borrower=person.getText().toString().trim();
+                    if (borrower.isEmpty()) { person.setError("Enter the person's name"); return; }
+                    String debtId=String.valueOf(System.currentTimeMillis());
+                    JSONObject debt=new JSONObject();
+                    debt.put("id",debtId); debt.put("person",borrower); debt.put("amount",value);
+                    debt.put("remaining",value); debt.put("account",accountValue); debt.put("date",dateValue);
+                    getDebts().put(debt); saveDebts(getDebts()); o.put("debtId",debtId);
+                }
+                if (isIncome && "Debt Repaid".equals(selectedCategory)) {
+                    if (debtIds.isEmpty() || debtPicker.getSelectedItemPosition()<0 || debtPicker.getSelectedItemPosition()>=debtIds.size()) {
+                        Toast.makeText(this,"There are no outstanding debts to select.",Toast.LENGTH_SHORT).show(); return;
+                    }
+                    String debtId=debtIds.get(debtPicker.getSelectedItemPosition());
+                    JSONObject selectedDebt=null;
+                    for(int i=0;i<getDebts().length();i++){JSONObject d=getDebts().optJSONObject(i);if(d!=null&&debtId.equals(d.optString("id"))){selectedDebt=d;break;}}
+                    if(selectedDebt==null){Toast.makeText(this,"Debt record not found.",Toast.LENGTH_SHORT).show();return;}
+                    double remaining=selectedDebt.optDouble("remaining",selectedDebt.optDouble("amount",0));
+                    if(value>remaining+0.009){amount.setError("Cannot exceed remaining debt: "+money(remaining));return;}
+                    selectedDebt.put("remaining",Math.max(0,remaining-value));
+                    selectedDebt.put("lastPaid",dateValue);
+                    saveDebts(getDebts()); o.put("debtId",debtId);
+                }
+                o.put("type",isIncome?"Income":"Expense"); o.put("amount",value);
+                o.put("account",accountValue); o.put("category",selectedCategory);
+                o.put("note",note.getText().toString().trim()); o.put("date",dateValue);
+                o.put("created",System.currentTimeMillis()); transactions.put(o); save(); refresh(); dialog.dismiss();
+            } catch(Exception ignored) { Toast.makeText(this,"Could not save transaction.",Toast.LENGTH_SHORT).show(); }
+        }));
+        dialog.show();
     }
+
 }
