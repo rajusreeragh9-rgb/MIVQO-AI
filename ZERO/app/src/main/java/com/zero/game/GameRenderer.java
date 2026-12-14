@@ -205,25 +205,38 @@ public class GameRenderer implements GLSurfaceView.Renderer {
             limb(fpX(side*0.185f+sway*side,0.72f,a),y3+0.015f,fpZ(side*0.185f+sway*side,0.72f,a),
                  fpX(side*0.185f+sway*side,0.82f,a),y3,fpZ(side*0.185f+sway*side,0.82f,a),
                  0.096f,0.087f,0.096f,0.087f,0.12f,0.14f,0.16f);
-            // Palm, raised knuckle line, four separate fingers and a thumb.
-            sphere(handX,y3-0.015f,handZ,0.092f,0.060f,0.115f,0.57f,0.39f,0.29f);
+            // Anatomical palm, knuckle pads and three tapered-looking finger joints.
+            sphere(handX,y3-0.015f,handZ,0.096f,0.058f,0.118f,0.59f,0.41f,0.31f);
+            sphere(fpX(side*0.17f+sway*side,0.965f,a),y3+0.004f,
+                   fpZ(side*0.17f+sway*side,0.965f,a),0.078f,0.026f,0.038f,
+                   0.62f,0.44f,0.34f);
             for(int finger=0;finger<4;finger++){
-                float offset=(finger-1.5f)*0.040f;
-                float length=(finger==1||finger==2)?0.125f:0.105f;
-                float startForward=0.985f;
-                float endForward=startForward+length;
-                float fx=fpX(side*0.17f+offset+sway*side,startForward,a);
-                float fz=fpZ(side*0.17f+offset+sway*side,startForward,a);
-                float ex=fpX(side*0.17f+offset+sway*side,endForward,a);
-                float ez=fpZ(side*0.17f+offset+sway*side,endForward,a);
-                float fingerY=y3-0.025f+(finger==0||finger==3?0.008f:0f);
-                limb(fx,fingerY,fz,ex,fingerY-0.012f,ez,0.020f,0.020f,0.020f,0.020f,0.57f,0.39f,0.29f);
-                sphere(ex,fingerY-0.012f,ez,0.020f,0.020f,0.021f,0.57f,0.39f,0.29f);
+                float offset=(finger-1.5f)*0.041f;
+                float total=(finger==1||finger==2)?0.145f:(finger==0?0.105f:0.118f);
+                float base=1.015f;
+                float bend=(finger==0||finger==3)?0.012f:0.020f;
+                float x0=side*0.17f+offset+sway*side;
+                float x1=x0+offset*0.10f;
+                float x2=x1+offset*0.06f;
+                float fY=y3-0.020f+(finger==0||finger==3?0.006f:0f);
+                float xA=fpX(x0,base,a), zA=fpZ(x0,base,a);
+                float xB=fpX(x1,base+total*0.57f,a), zB=fpZ(x1,base+total*0.57f,a);
+                float xC=fpX(x2,base+total,a), zC=fpZ(x2,base+total,a);
+                float radius=finger==1?0.019f:0.017f;
+                limb(xA,fY,zA,xB,fY-0.008f,zB,radius,radius,radius*0.92f,radius*0.92f,0.59f,0.41f,0.31f);
+                sphere(xB,fY-0.008f,zB,radius*0.94f,radius*0.94f,radius*0.94f,0.61f,0.43f,0.33f);
+                limb(xB,fY-0.008f,zB,xC,fY-0.020f,zC,radius*0.88f,radius*0.88f,radius*0.78f,radius*0.78f,0.59f,0.41f,0.31f);
+                sphere(xC,fY-0.020f,zC,radius*0.78f,radius*0.78f,radius*0.78f,0.59f,0.41f,0.31f);
             }
+            // Thumb with a broad base and a separate distal joint.
             float thumbSide=side*0.17f-side*0.105f;
-            limb(fpX(thumbSide,0.91f,a),y3-0.01f,fpZ(thumbSide,0.91f,a),
-                 fpX(thumbSide+side*0.075f,1.015f,a),y3-0.035f,fpZ(thumbSide+side*0.075f,1.015f,a),
-                 0.027f,0.025f,0.027f,0.025f,0.57f,0.39f,0.29f);
+            float tx0=fpX(thumbSide,0.925f,a), tz0=fpZ(thumbSide,0.925f,a);
+            float tx1=fpX(thumbSide+side*0.055f,1.005f,a), tz1=fpZ(thumbSide+side*0.055f,1.005f,a);
+            float tx2=fpX(thumbSide+side*0.092f,1.075f,a), tz2=fpZ(thumbSide+side*0.092f,1.075f,a);
+            limb(tx0,y3-0.005f,tz0,tx1,y3-0.025f,tz1,0.030f,0.027f,0.026f,0.024f,0.59f,0.41f,0.31f);
+            sphere(tx1,y3-0.025f,tz1,0.025f,0.024f,0.025f,0.61f,0.43f,0.33f);
+            limb(tx1,y3-0.025f,tz1,tx2,y3-0.040f,tz2,0.023f,0.021f,0.020f,0.019f,0.59f,0.41f,0.31f);
+            sphere(tx2,y3-0.040f,tz2,0.019f,0.019f,0.020f,0.59f,0.41f,0.31f);
         }
     }
 
