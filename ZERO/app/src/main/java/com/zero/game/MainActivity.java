@@ -6,6 +6,9 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.graphics.LinearGradient;
+import android.graphics.RadialGradient;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.InputType;
@@ -91,6 +94,40 @@ public class MainActivity extends Activity {
             c.drawText(s,x-p.measureText(s)/2,y,p);
         }
 
+
+        private void gradient(Canvas c,float l,float t,float r,float b,int top,int bottom,float radius) {
+            p.setStyle(Paint.Style.FILL);
+            p.setShader(new LinearGradient(l,t,l,b,top,bottom,Shader.TileMode.CLAMP));
+            c.drawRoundRect(l,t,r,b,radius,radius,p);
+            p.setShader(null);
+        }
+        private void glow(Canvas c,float x,float y,float radius,int core,int edge) {
+            p.setStyle(Paint.Style.FILL);
+            p.setShader(new RadialGradient(x,y,radius,new int[]{core,edge,Color.TRANSPARENT},new float[]{0f,.45f,1f},Shader.TileMode.CLAMP));
+            c.drawCircle(x,y,radius,p); p.setShader(null);
+        }
+        private void grain(Canvas c,float l,float t,float r,float b,int seed,int alpha) {
+            for(int i=0;i<42;i++) {
+                float x=l+((i*37+seed*19)%1000)/1000f*(r-l);
+                float y=t+((i*61+seed*31)%1000)/1000f*(b-t);
+                float len=3+((i*13)%18);
+                line(c,x,y,Math.min(r,x+len),y+((i%3)-1)*.7f,Color.argb(alpha,225,210,180),.55f);
+            }
+        }
+        private void wood(Canvas c,float l,float t,float r,float b,int base) {
+            gradient(c,l,t,r,b,base,Color.rgb(Math.max(0,Color.red(base)-30),Math.max(0,Color.green(base)-24),Math.max(0,Color.blue(base)-20)),4);
+            for(int i=0;i<7;i++) {
+                float y=t+5+i*(b-t-10)/7f;
+                line(c,l+3,y,r-3,y+((i%2)*1.2f),Color.argb(48,20,12,8),.8f);
+            }
+            line(c,l+4,t+3,l+4,b-3,Color.argb(80,255,220,160),1);
+        }
+        private void metal(Canvas c,float l,float t,float r,float b) {
+            gradient(c,l,t,r,b,Color.rgb(139,146,148),Color.rgb(48,58,65),5);
+            line(c,l+4,t+5,r-4,t+5,Color.argb(130,235,241,239),1.2f);
+            for(float x=l+8;x<r-4;x+=18) circle(c,x,t+7,1.5f,Color.rgb(38,47,52));
+        }
+
         @Override protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
             float w=getWidth(), h=getHeight();
@@ -121,90 +158,170 @@ public class MainActivity extends Activity {
         }
 
         private void drawRoom(Canvas c) {
-            // illustrated 2D room scene
-            rect(c,12,98,388,488,Color.rgb(29,39,54),16);
-            rect(c,20,106,380,420,room==1?Color.rgb(54,58,68):room==2?Color.rgb(39,54,64):Color.rgb(35,49,68),12);
-            // wall panels and floor
-            for(int x=35;x<380;x+=58) line(c,x,112,x,412,Color.argb(35,220,230,240),1);
-            color(room==1?Color.rgb(72,59,52):room==2?Color.rgb(54,68,68):Color.rgb(43,57,76));
-            c.drawRect(20,420,380,480,p);
-            for(int x=20;x<380;x+=45) line(c,x,420,x+18,480,Color.argb(45,230,230,230),1);
-            line(c,20,420,380,420,Color.rgb(110,115,120),2);
+            // Realistic illustrated interior: aged plaster, timber, metal and warm practical lighting.
+            rect(c,12,98,388,488,Color.rgb(13,17,22),16);
+            int wallTop = room==1?Color.rgb(112,99,83):room==2?Color.rgb(73,82,79):Color.rgb(62,72,86);
+            int wallBottom = room==1?Color.rgb(55,51,47):room==2?Color.rgb(35,46,47):Color.rgb(28,39,53);
+            gradient(c,20,106,380,423,wallTop,wallBottom,9);
+            // plaster variation, worn patches and fine cracks
+            for(int i=0;i<18;i++) {
+                float x=28+((i*73)%330), y=118+((i*47)%285);
+                int a=18+(i%4)*5;
+                color(Color.argb(a,12,10,8));
+                c.drawOval(x,y,x+18+(i%5)*7,y+7+(i%3)*5,p);
+            }
+            for(int i=0;i<9;i++) {
+                float x=42+((i*41)%300), y=130+((i*67)%260);
+                line(c,x,y,x-3+(i%4)*2,y+7+(i%5)*3,Color.argb(70,25,20,16),.7f);
+            }
+            // wall trim and skirting
+            rect(c,20,402,380,425,Color.rgb(42,38,34),1);
+            line(c,20,404,380,404,Color.argb(100,220,195,155),1);
+            rect(c,20,420,380,480,Color.rgb(42,34,29),2);
+            // perspective floor boards
+            gradient(c,20,423,380,480,Color.rgb(102,76,54),Color.rgb(35,28,24),0);
+            for(int y=432;y<480;y+=13) line(c,20,y,380,y+((y/13)%2)*2,Color.argb(75,15,10,7),1);
+            for(int x=28;x<380;x+=48) line(c,x,423,x-12,480,Color.argb(65,20,13,9),1);
+            glow(c,205,155,165,Color.argb(25,255,202,128),Color.TRANSPARENT);
 
             if(room==1) {
-                // framed painting
-                rect(c,48,145,145,250,Color.rgb(126,91,57),5);
-                rect(c,55,152,138,243,Color.rgb(36,56,63),2);
-                circle(c,96,184,18,Color.rgb(207,164,95));
-                rect(c,66,206,128,233,Color.rgb(51,83,76),2);
-                line(c,55,199,138,199,Color.rgb(180,148,104),2);
-                // desk and keypad drawer
-                rect(c,175,294,344,355,Color.rgb(111,72,47),7);
-                rect(c,188,355,202,414,Color.rgb(77,53,40),3);
-                rect(c,316,355,330,414,Color.rgb(77,53,40),3);
-                rect(c,220,307,303,341,Color.rgb(69,48,38),4);
-                rect(c,246,316,279,333,Color.rgb(25,31,39),3);
-                for(int i=0;i<3;i++) circle(c,254+i*8,324,2,teal);
-                // exit door
-                rect(c,295,145,365,285,Color.rgb(91,67,55),5);
-                rect(c,302,152,358,278,Color.rgb(49,54,61),3);
-                circle(c,347,220,4,gold);
-                txt(c,"EXIT",313,174,9,muted,true);
+                // warm study: framed landscape, old timber desk and solid exit door
+                glow(c,97,193,100,Color.argb(35,255,195,115),Color.TRANSPARENT);
+                // painting frame with bevel and canvas
+                rect(c,45,137,151,258,Color.rgb(25,20,17),4);
+                gradient(c,48,140,148,255,Color.rgb(180,139,86),Color.rgb(70,46,29),2);
+                rect(c,54,146,142,249,Color.rgb(39,42,38),1);
+                gradient(c,59,151,137,244,Color.rgb(112,133,128),Color.rgb(37,54,51),0);
+                circle(c,111,179,15,Color.rgb(222,177,111));
+                // hills and dark tree silhouettes
+                color(Color.rgb(69,83,67)); c.drawPath(path(new float[]{59,222,78,193,94,211,113,187,137,220,137,242,59,242}),p);
+                line(c,61,228,136,228,Color.argb(120,222,190,132),1);
+                // picture glass reflection
+                line(c,62,155,94,155,Color.argb(45,255,255,255),2);
+                // door with recessed panels, hinges and brass handle
+                rect(c,292,137,370,291,Color.rgb(20,16,14),4);
+                wood(c,296,140,366,288,Color.rgb(105,68,43));
+                rect(c,304,151,358,214,Color.rgb(58,39,29),3);
+                rect(c,309,156,353,209,Color.rgb(81,53,37),2);
+                rect(c,304,224,358,278,Color.rgb(49,34,27),3);
+                rect(c,309,229,353,273,Color.rgb(77,50,34),2);
+                for(int y=157;y<280;y+=102) rect(c,298,y,301,y+12,Color.rgb(164,137,83),1);
+                circle(c,350,220,4,Color.rgb(208,165,82));
+                glow(c,350,220,17,Color.argb(70,255,190,90),Color.TRANSPARENT);
+                txt(c,"EXIT",315,169,8,Color.rgb(205,180,139),true);
+                // desk: thick top, front apron, legs, drawer and hardware
+                rect(c,166,302,351,365,Color.rgb(24,17,13),5);
+                wood(c,170,292,348,350,Color.rgb(113,72,43));
+                rect(c,179,350,340,368,Color.rgb(55,35,23),2);
+                wood(c,185,367,201,418,Color.rgb(85,54,34));
+                wood(c,318,367,334,418,Color.rgb(85,54,34));
+                rect(c,213,312,306,344,Color.rgb(45,30,21),3);
+                wood(c,216,313,303,341,Color.rgb(91,57,34));
+                rect(c,244,319,278,337,Color.rgb(22,25,26),2);
+                for(int i=0;i<3;i++) circle(c,251+i*9,328,1.8f,Color.rgb(105,185,157));
+                // desk lamp and pool of warm light
+                rect(c,187,265,190,295,Color.rgb(38,39,35),1);
+                line(c,188,269,204,254,Color.rgb(68,65,54),3);
+                rect(c,198,247,217,258,Color.rgb(130,103,67),5);
+                glow(c,207,275,60,Color.argb(25,255,196,104),Color.TRANSPARENT);
+                // hotspots remain invisible; touch areas match the drawn objects
                 spots.clear();
                 spots.add(new Hotspot(42,137,151,258,"PAINTING","clue1"));
-                spots.add(new Hotspot(168,285,350,420,"DESK DRAWER","drawer"));
-                spots.add(new Hotspot(289,139,371,290,"EXIT DOOR","door1"));
+                spots.add(new Hotspot(160,285,354,420,"DESK DRAWER","drawer"));
+                spots.add(new Hotspot(289,135,375,294,"EXIT DOOR","door1"));
             } else if(room==2) {
-                // bookshelves
-                rect(c,34,145,157,379,Color.rgb(92,66,49),5);
-                for(int y=178;y<360;y+=55) {
-                    rect(c,40,y,151,y+5,Color.rgb(173,127,76),1);
-                    for(int x=44;x<145;x+=17) rect(c,x,y-29,x+12,y, new int[]{Color.rgb(76,111,112),Color.rgb(125,78,66),Color.rgb(183,139,80),Color.rgb(68,85,115)}[(x/17)%4],2);
+                // archive: cold stone plaster, dusty shelves, old books and a steel chest
+                gradient(c,20,106,380,423,Color.rgb(91,94,82),Color.rgb(32,42,42),0);
+                for(int y=145;y<398;y+=66) line(c,20,y,380,y+((y/66)%2)*3,Color.argb(45,12,18,17),1);
+                // shelf body, deep shadows and wooden shelf edges
+                rect(c,27,135,166,392,Color.rgb(20,22,19),3);
+                wood(c,32,139,160,389,Color.rgb(83,57,38));
+                for(int y=193;y<370;y+=57) {
+                    rect(c,36,y,155,y+8,Color.rgb(30,25,20),1);
+                    wood(c,36,y-3,155,y+4,Color.rgb(127,91,57));
+                    for(int x=40;x<148;x+=18) {
+                        int n=(x/18+y/57)%5;
+                        int[] book={Color.rgb(70,85,75),Color.rgb(107,57,44),Color.rgb(150,112,66),Color.rgb(50,64,77),Color.rgb(91,75,56)};
+                        rect(c,x,y-34-(n%2)*5,x+13,y-5,Color.rgb(18,17,15),1);
+                        gradient(c,x,y-35-(n%2)*5,x+12,y-6,book[n],Color.rgb(35,31,26),1);
+                        line(c,x+3,y-30,x+3,y-12,Color.argb(60,235,205,150),.7f);
+                    }
                 }
-                // chest
-                rect(c,186,300,300,375,Color.rgb(110,112,111),8);
-                rect(c,186,300,300,330,Color.rgb(151,147,129),7);
-                rect(c,234,326,253,350,Color.rgb(37,43,50),3);
-                circle(c,243,338,3,gold);
-                // card reader and door
-                rect(c,320,145,371,285,Color.rgb(70,82,85),5);
-                rect(c,326,151,365,278,Color.rgb(35,49,57),3);
-                rect(c,304,230,319,257,Color.rgb(26,32,41),3);
-                circle(c,312,218,5,card?teal:Color.rgb(190,70,66));
+                // old metal chest in foreground
+                rect(c,174,304,307,390,Color.rgb(18,22,23),7);
+                metal(c,180,299,302,374);
+                rect(c,184,320,298,370,Color.rgb(76,85,85),3);
+                line(c,186,326,296,326,Color.argb(120,230,232,220),1);
+                rect(c,232,330,257,360,Color.rgb(33,39,40),3);
+                rect(c,237,336,252,353,Color.rgb(139,117,75),2);
+                circle(c,244,345,3,Color.rgb(26,28,28));
+                // access door with electronic reader
+                rect(c,313,137,374,294,Color.rgb(17,23,24),4);
+                gradient(c,318,141,370,290,Color.rgb(74,83,79),Color.rgb(26,34,35),3);
+                rect(c,325,153,363,278,Color.rgb(30,39,39),2);
+                rect(c,331,160,357,267,Color.rgb(49,58,56),1);
+                rect(c,302,220,319,260,Color.rgb(16,21,22),3);
+                rect(c,305,225,316,247,Color.rgb(43,52,50),2);
+                circle(c,310,216,4,card?teal:Color.rgb(177,66,52));
+                if(card) glow(c,310,216,22,Color.argb(90,65,220,160),Color.TRANSPARENT);
                 spots.clear();
-                spots.add(new Hotspot(28,137,164,388,"BOOKSHELF","clue2"));
-                spots.add(new Hotspot(177,290,308,384,"METAL CHEST","chest"));
-                spots.add(new Hotspot(300,139,379,289,"KEYCARD DOOR","door2"));
+                spots.add(new Hotspot(27,132,168,395,"BOOKSHELF","clue2"));
+                spots.add(new Hotspot(171,292,310,397,"METAL CHEST","chest"));
+                spots.add(new Hotspot(298,132,380,300,"KEYCARD DOOR","door2"));
             } else {
-                // control panel
-                rect(c,55,165,220,350,Color.rgb(67,79,92),8);
-                rect(c,67,178,208,262,Color.rgb(13,28,38),4);
-                rect(c,77,188,198,250,Color.rgb(22,61,69),3);
-                center(c,"OVERRIDE",137,211,12,teal,true);
-                center(c,"_ _ _ _",137,235,18,ink,true);
-                for(int y=280;y<330;y+=22) for(int x=84;x<190;x+=28) rect(c,x,y,x+17,y+12,Color.rgb(91,115,126),3);
-                // wall symbols
-                for(int i=0;i<4;i++) {
-                    circle(c,265+i*27,190,10,Color.rgb(75,88,104));
-                    center(c,new String[]{"2","0","4","8"}[i],265+i*27,194,10,gold,true);
+                // secure control room: blue-grey concrete, industrial control console and heavy hatch
+                gradient(c,20,106,380,423,Color.rgb(71,83,99),Color.rgb(22,33,48),0);
+                for(int x=35;x<380;x+=70) {
+                    line(c,x,110,x,405,Color.argb(55,185,201,213),1);
+                    rect(c,x-2,119,x+2,126,Color.rgb(105,118,129),1);
                 }
-                // emergency door
-                rect(c,285,265,367,414,Color.rgb(47,71,69),6);
-                rect(c,293,273,359,406,Color.rgb(23,42,44),4);
-                rect(c,303,288,349,298,Color.rgb(55,112,91),3);
-                circle(c,346,340,4,gold);
+                // control console housing and illuminated display
+                rect(c,43,155,229,372,Color.rgb(10,16,23),9);
+                gradient(c,49,160,223,365,Color.rgb(90,105,116),Color.rgb(29,42,54),7);
+                rect(c,61,174,211,272,Color.rgb(8,17,23),4);
+                gradient(c,66,179,206,266,Color.rgb(18,65,72),Color.rgb(6,23,31),3);
+                center(c,"SECURITY SYSTEM",136,199,9,Color.rgb(126,198,184),true);
+                center(c,"OVERRIDE",136,220,14,teal,true);
+                center(c,"_  _  _  _",136,249,19,Color.rgb(221,232,225),true);
+                // console buttons
+                for(int y=291;y<345;y+=23) for(int x=70;x<207;x+=31) {
+                    rect(c,x,y,x+21,y+14,Color.rgb(18,26,32),3);
+                    rect(c,x+2,y+2,x+19,y+11,Color.rgb(93,111,118),2);
+                }
+                glow(c,136,223,76,Color.argb(34,63,205,186),Color.TRANSPARENT);
+                // wall-mounted code symbols
+                rect(c,250,153,373,226,Color.rgb(22,30,40),5);
+                for(int i=0;i<4;i++) {
+                    rect(c,259+i*28,165,283+i*28,210,Color.rgb(53,68,80),4);
+                    center(c,new String[]{"2","0","4","8"}[i],271+i*28,195,17,Color.rgb(223,178,103),true);
+                }
+                // heavy emergency bulkhead
+                rect(c,275,250,374,420,Color.rgb(9,15,19),5);
+                gradient(c,281,255,368,414,Color.rgb(83,101,105),Color.rgb(24,39,44),4);
+                rect(c,290,265,359,402,Color.rgb(30,47,51),3);
+                line(c,296,271,296,396,Color.argb(100,180,199,193),1);
+                rect(c,300,280,349,290,Color.rgb(56,112,88),2);
+                circle(c,347,345,5,Color.rgb(178,146,82));
+                // warning lamp
+                circle(c,359,239,5,Color.rgb(193,73,57));
+                glow(c,359,239,24,Color.argb(65,220,65,40),Color.TRANSPARENT);
                 spots.clear();
-                spots.add(new Hotspot(49,155,228,360,"CONTROL PANEL","panel"));
-                spots.add(new Hotspot(246,163,374,220,"WALL SYMBOLS","clue3"));
-                spots.add(new Hotspot(278,256,374,420,"EMERGENCY EXIT","exit"));
+                spots.add(new Hotspot(42,151,233,376,"CONTROL PANEL","panel"));
+                spots.add(new Hotspot(245,149,377,231,"WALL SYMBOLS","clue3"));
+                spots.add(new Hotspot(271,245,380,425,"EMERGENCY EXIT","exit"));
             }
-            // object labels
-            for(Hotspot s:spots) {
-                rect(c,s.r.left,s.r.bottom-22,s.r.right,s.r.bottom,Color.argb(205,12,18,27),5);
-                center(c,s.label,s.r.centerX(),s.r.bottom-7,8,ink,true);
-            }
-            rect(c,25,432,375,474,Color.argb(220,12,19,29),10);
-            center(c,room==1?"THE STUDY":room==2?"THE ARCHIVE":"CONTROL ROOM",200,458,14,ink,true);
+            // understated scene caption; no cartoon-style labels over objects
+            rect(c,25,432,375,474,Color.argb(218,13,17,22),7);
+            center(c,room==1?"THE STUDY  •  11:42 PM":room==2?"THE ARCHIVE  •  SUBLEVEL B":"CONTROL ROOM  •  RESTRICTED",200,458,11,Color.rgb(218,205,180),true);
+            // soft edge vignette to add depth
+            rect(c,20,106,380,112,Color.argb(35,0,0,0),1);
+        }
+
+        private android.graphics.Path path(float[] pts) {
+            android.graphics.Path path=new android.graphics.Path();
+            path.moveTo(pts[0],pts[1]);
+            for(int i=2;i<pts.length;i+=2) path.lineTo(pts[i],pts[i+1]);
+            path.close(); return path;
         }
 
         private void drawActionPanel(Canvas c) {
