@@ -536,6 +536,14 @@ public class MainActivity extends Activity {
                 rect(c,167,325,233,381,Color.rgb(28,35,38),6);
                 rect(c,178,335,222,370,Color.rgb(147,123,76),4);
                 circle(c,200,352,6,Color.rgb(24,29,30));
+            } else if(action.equals("hiddenNote") || action.equals("clue1")) {
+                rect(c,105,220,295,453,Color.rgb(46,35,25),5);
+                rect(c,113,228,287,445,Color.rgb(213,194,151),3);
+                center(c,"PRIVATE NOTE",200,269,16,Color.rgb(86,62,39),true);
+                line(c,137,294,263,294,Color.rgb(137,111,77),1.3f);
+                center(c,"3  -  1  -  4",200,341,29,Color.rgb(71,51,34),true);
+                line(c,137,367,263,367,Color.rgb(137,111,77),1.3f);
+                center(c,"Remember this code",200,399,11,Color.rgb(91,69,46),false);
             } else if(action.equals("panel")) {
                 rect(c,73,222,327,449,Color.rgb(37,50,62),12);
                 rect(c,91,240,309,353,Color.rgb(5,15,21),7);
