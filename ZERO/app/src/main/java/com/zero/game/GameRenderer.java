@@ -29,6 +29,7 @@ public class GameRenderer implements GLSurfaceView.Renderer {
     private int sphereIndexCount;
     private volatile float moveX, moveY, yaw=0, pitch=-8;
     private float px=0, pz=4;
+    private float walkTime=0;
     private long last;
     private final float[] vertices = makeCube();
 
@@ -87,6 +88,8 @@ public class GameRenderer implements GLSurfaceView.Renderer {
         float a=(float)Math.toRadians(yaw);
         px+=(-moveX*(float)Math.cos(a)+moveY*(float)Math.sin(a))*dt*3.0f;
         pz+=(-moveX*(float)Math.sin(a)-moveY*(float)Math.cos(a))*dt*3.0f;
+        float speed=Math.min(1f,(float)Math.sqrt(moveX*moveX+moveY*moveY));
+        walkTime+=dt*(4.5f+speed*8f);
         float cx=px+(float)Math.sin(a)*8.5f, cz=pz+(float)Math.cos(a)*8.5f;
         Matrix.setLookAtM(view,0,cx,4.0f+pitch*0.035f,cz,px,1.0f,pz,0,1,0);
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT|GLES20.GL_DEPTH_BUFFER_BIT);
@@ -138,12 +141,18 @@ public class GameRenderer implements GLSurfaceView.Renderer {
         }
 
         // Player character: head, torso, arms and legs
-        box(px,1.45f,pz,0.58f,0.95f,0.34f,0.16f,0.22f,0.29f);
-        sphere(px,2.12f,pz,0.24f,0.27f,0.23f,0.63f,0.46f,0.34f);
-        box(px-0.39f,1.48f,pz,0.18f,0.82f,0.19f,0.13f,0.17f,0.22f);
-        box(px+0.39f,1.48f,pz,0.18f,0.82f,0.19f,0.13f,0.17f,0.22f);
-        box(px-0.17f,0.55f,pz,0.21f,0.65f,0.23f,0.08f,0.10f,0.13f);
-        box(px+0.17f,0.55f,pz,0.21f,0.65f,0.23f,0.08f,0.10f,0.13f);
+        float stride=(float)Math.sin(walkTime)*0.24f*speed;
+        float bob=(float)Math.abs(Math.sin(walkTime))*0.045f*speed;
+        box(px,1.45f+bob,pz,0.58f,0.95f,0.34f,0.10f,0.16f,0.23f);
+        sphere(px,2.12f+bob,pz,0.24f,0.27f,0.23f,0.63f,0.46f,0.34f);
+        // Hair and simple facial details facing the camera
+        sphere(px,2.31f+bob,pz-0.015f,0.245f,0.12f,0.235f,0.055f,0.045f,0.04f);
+        box(px-0.085f,2.14f+bob,pz+0.205f,0.035f,0.035f,0.018f,0.035f,0.025f,0.02f);
+        box(px+0.085f,2.14f+bob,pz+0.205f,0.035f,0.035f,0.018f,0.035f,0.025f,0.02f);
+        box(px-0.39f,1.48f+bob,pz,0.18f,0.72f,0.19f,0.10f,0.14f,0.20f);
+        box(px+0.39f,1.48f+bob,pz,0.18f,0.72f,0.19f,0.10f,0.14f,0.20f);
+        box(px-0.17f,0.55f+stride,pz,0.21f,0.65f,0.23f,0.055f,0.07f,0.10f);
+        box(px+0.17f,0.55f-stride,pz,0.21f,0.65f,0.23f,0.055f,0.07f,0.10f);
     }
 
     private void tree(float x,float z){
