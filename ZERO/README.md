@@ -1,18 +1,18 @@
-# ZERO — 3D Architecture Studio
+# ZERO — Architect Sample
 
-Native Android Java application. The launcher opens the 3D architecture planner directly.
+This is the first lightweight sample build for the ZERO Android project.
 
-## Features
-- Create and arrange rooms in a 2D floor plan.
-- Switch to an isometric 3D architecture preview (opens by default).
-- Add, move, resize, rotate, rename and delete rooms.
-- Save the current plan locally and export a PNG image.
-- No AI model, external API, or third-party runtime engine is required.
+## Included in this sample
+- A sample house layout with Living Room, Bedroom and Kitchen.
+- Switch between a simple 2D floor plan and an isometric 3D-style preview.
+- Add a few sample rooms to test the layout.
+
+This is intentionally a small first version. Editing, saving, exporting, measurements and advanced 3D tools will be added only after this sample runs correctly on the device.
 
 ## Open in Android Studio
-Choose **File → Open** and select the `ZERO` folder (the folder containing `settings.gradle`). Sync Gradle, then Run.
+Open the existing `ZERO` folder (the folder containing `settings.gradle`), sync Gradle and run the app.
 
 - Application ID: `com.zero.game`
 - Minimum Android version: Android 7.0 (API 24)
 
-Note: The 3D view is a locally drawn isometric preview, not a fully navigable 3D CAD engine.
+The current 3D view is a locally drawn isometric preview, not a full 3D CAD engine.
