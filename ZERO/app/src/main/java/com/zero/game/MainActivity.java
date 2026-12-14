@@ -300,6 +300,11 @@ public class MainActivity extends Activity {
             .putFloat(savingsKey(), (float)(savedThisMonth() + amount)).apply();
     }
 
+    private void subtractFromSavings(double amount) {
+        getSharedPreferences(PREFS, 0).edit()
+            .putFloat(savingsKey(), (float)Math.max(0, savedThisMonth() - amount)).apply();
+    }
+
     private double accountBalance(String accountName) {
         double balance = opening("Bank".equals(accountName) ? KEY_BANK_OPEN : KEY_CASH_OPEN);
         for (int i = 0; i < transactions.length(); i++) {
@@ -353,6 +358,14 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-1, dp(48));
         ap.topMargin = dp(14); box.addView(add, ap);
 
+        Button withdraw = new Button(this);
+        withdraw.setText("−  Withdraw savings");
+        withdraw.setAllCaps(false);
+        withdraw.setTextColor(0xFFD45C50);
+        withdraw.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFFBECEB));
+        LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(-1, dp(48));
+        wp.topMargin = dp(7); box.addView(withdraw, wp);
+
         Button split = new Button(this);
         split.setText("Split today's income");
         split.setAllCaps(false);
@@ -403,6 +416,52 @@ public class MainActivity extends Activity {
                         transactions.put(savingTransaction);
                         save();
                         addToSavings(value);
+                        refresh();
+                        dialog.dismiss();
+                        savingsGoalDialog();
+                    } catch (Exception e) {
+                        Toast.makeText(this, "Enter a valid amount.", Toast.LENGTH_SHORT).show();
+                    }
+                }).show();
+        });
+
+        withdraw.setOnClickListener(v -> {
+            LinearLayout withdrawForm = vertical();
+            withdrawForm.setPadding(dp(20), dp(8), dp(20), dp(4));
+            EditText amount = input("എത്ര രൂപ പിൻവലിക്കണം? (₹)",
+                InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+            withdrawForm.addView(amount, new LinearLayout.LayoutParams(-1, dp(52)));
+            Spinner destinationAccount = new Spinner(this);
+            String[] accountOptions = {"Cash in hand", "Bank account"};
+            destinationAccount.setAdapter(new ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item, accountOptions));
+            LinearLayout.LayoutParams destinationParams = new LinearLayout.LayoutParams(-1, dp(48));
+            destinationParams.topMargin = dp(8);
+            withdrawForm.addView(destinationAccount, destinationParams);
+            new AlertDialog.Builder(this).setTitle("Withdraw savings")
+                .setMessage("Available savings: " + money(savedThisMonth()))
+                .setView(withdrawForm).setNegativeButton("Cancel", null)
+                .setPositiveButton("Withdraw", (d, w) -> {
+                    try {
+                        double value = Double.parseDouble(amount.getText().toString().trim());
+                        double currentSavings = savedThisMonth();
+                        if (value <= 0 || Double.isNaN(value) || Double.isInfinite(value)) throw new Exception();
+                        if (value > currentSavings + 0.009) {
+                            amount.setError("സേവിംഗ്സിൽ ഇത്രയും തുകയില്ല: " + money(currentSavings));
+                            return;
+                        }
+                        String destination = destinationAccount.getSelectedItemPosition() == 0 ? "Cash" : "Bank";
+                        JSONObject withdrawal = new JSONObject();
+                        String dateValue = new SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(new Date());
+                        withdrawal.put("type", "Income");
+                        withdrawal.put("amount", value);
+                        withdrawal.put("account", destination);
+                        withdrawal.put("category", "Savings Withdrawal");
+                        withdrawal.put("note", "Savings withdrawn");
+                        withdrawal.put("date", dateValue);
+                        withdrawal.put("created", System.currentTimeMillis());
+                        transactions.put(withdrawal);
+                        save();
+                        subtractFromSavings(value);
                         refresh();
                         dialog.dismiss();
                         savingsGoalDialog();
