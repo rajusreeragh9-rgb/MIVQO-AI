@@ -227,6 +227,12 @@ public class GameRenderer implements GLSurfaceView.Renderer {
                 sphere(xB,fY-0.008f,zB,radius*0.94f,radius*0.94f,radius*0.94f,0.61f,0.43f,0.33f);
                 limb(xB,fY-0.008f,zB,xC,fY-0.020f,zC,radius*0.88f,radius*0.88f,radius*0.78f,radius*0.78f,0.59f,0.41f,0.31f);
                 sphere(xC,fY-0.020f,zC,radius*0.78f,radius*0.78f,radius*0.78f,0.59f,0.41f,0.31f);
+                // Small flattened nail plate on the visible back of each fingertip.
+                sphere(xC,fY+0.010f,zC-0.008f,radius*0.48f,0.0065f,radius*0.72f,
+                       0.72f,0.55f,0.47f);
+                // Subtle darker crease at the finger joint.
+                sphere(xB,fY+0.006f,zB-0.004f,radius*0.72f,0.0045f,radius*0.24f,
+                       0.48f,0.31f,0.25f);
             }
             // Thumb with a broad base and a separate distal joint.
             float thumbSide=side*0.17f-side*0.105f;
@@ -237,6 +243,7 @@ public class GameRenderer implements GLSurfaceView.Renderer {
             sphere(tx1,y3-0.025f,tz1,0.025f,0.024f,0.025f,0.61f,0.43f,0.33f);
             limb(tx1,y3-0.025f,tz1,tx2,y3-0.040f,tz2,0.023f,0.021f,0.020f,0.019f,0.59f,0.41f,0.31f);
             sphere(tx2,y3-0.040f,tz2,0.019f,0.019f,0.020f,0.59f,0.41f,0.31f);
+            sphere(tx2,y3-0.026f,tz2-0.006f,0.009f,0.005f,0.014f,0.72f,0.55f,0.47f);
         }
     }
 
