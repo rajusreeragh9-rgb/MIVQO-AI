@@ -91,8 +91,12 @@ public class GameRenderer implements GLSurfaceView.Renderer {
         pz+=(-moveX*(float)Math.sin(a)-moveY*(float)Math.cos(a))*dt*3.0f;
         float speed=Math.min(1f,(float)Math.sqrt(moveX*moveX+moveY*moveY));
         walkTime+=dt*(4.5f+speed*8f);
-        float cx=px+(float)Math.sin(a)*8.5f, cz=pz+(float)Math.cos(a)*8.5f;
-        Matrix.setLookAtM(view,0,cx,4.0f+pitch*0.035f,cz,px,1.0f,pz,0,1,0);
+        // First-person camera: eye height, looking along the player's facing direction.
+        float eyeY=1.66f;
+        float lookX=px+(float)Math.sin(a)*10.0f;
+        float lookY=eyeY-(float)Math.sin(Math.toRadians(pitch))*10.0f;
+        float lookZ=pz-(float)Math.cos(a)*10.0f;
+        Matrix.setLookAtM(view,0,px,eyeY,pz,lookX,lookY,lookZ,0,1,0);
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT|GLES20.GL_DEPTH_BUFFER_BIT);
         GLES20.glUseProgram(program);
         GLES20.glEnableVertexAttribArray(posHandle); GLES20.glEnableVertexAttribArray(normalHandle);
@@ -165,53 +169,48 @@ public class GameRenderer implements GLSurfaceView.Renderer {
             shrub(-8.25f,z); shrub(8.25f,z+4);
         }
 
-        // Player shadow and more natural human proportions.
-        sphere(px,0.045f,pz,0.42f,0.022f,0.30f,0.025f,0.030f,0.033f);
-        float stride=(float)Math.sin(walkTime)*0.20f*speed;
-        float armSwing=(float)Math.sin(walkTime+Math.PI)*0.18f*speed;
-        float bob=(float)Math.abs(Math.sin(walkTime))*0.025f*speed;
-        float y=bob;
-        // Legs: thighs, knees, calves and shoes.
-        limb(px-0.17f,1.02f+stride,pz,px-0.17f,0.57f+stride,pz,0.15f,0.14f,0.15f,0.14f,0.075f,0.085f,0.12f);
-        limb(px+0.17f,1.02f-stride,pz,px+0.17f,0.57f-stride,pz,0.15f,0.14f,0.15f,0.14f,0.075f,0.085f,0.12f);
-        sphere(px-0.17f,0.55f+stride,pz,0.105f,0.11f,0.105f,0.075f,0.085f,0.12f);
-        sphere(px+0.17f,0.55f-stride,pz,0.105f,0.11f,0.105f,0.075f,0.085f,0.12f);
-        limb(px-0.17f,0.53f+stride,pz,px-0.17f,0.19f+stride,pz,0.095f,0.09f,0.095f,0.09f,0.075f,0.075f,0.085f);
-        limb(px+0.17f,0.53f-stride,pz,px+0.17f,0.19f-stride,pz,0.095f,0.09f,0.095f,0.09f,0.075f,0.075f,0.085f);
-        sphere(px-0.17f,0.12f+stride,pz+0.11f,0.14f,0.09f,0.23f,0.035f,0.04f,0.05f);
-        sphere(px+0.17f,0.12f-stride,pz+0.11f,0.14f,0.09f,0.23f,0.035f,0.04f,0.05f);
-        // Pelvis, waist and chest: layered forms replace the block torso.
-        sphere(px,1.12f+y,pz,0.29f,0.24f,0.18f,0.075f,0.085f,0.12f);
-        sphere(px,1.48f+y,pz,0.33f,0.43f,0.20f,0.075f,0.12f,0.17f);
-        sphere(px,1.76f+y,pz,0.38f,0.24f,0.20f,0.075f,0.12f,0.17f);
-        sphere(px-0.25f,1.76f+y,pz,0.16f,0.19f,0.18f,0.075f,0.12f,0.17f);
-        sphere(px+0.25f,1.76f+y,pz,0.16f,0.19f,0.18f,0.075f,0.12f,0.17f);
-        // Neck and head, with ears, hairline and facial details.
-        limb(px,1.83f+y,pz,px,2.12f+y,pz,0.085f,0.08f,0.085f,0.08f,0.48f,0.32f,0.23f);
-        sphere(px,2.30f+y,pz,0.205f,0.255f,0.19f,0.56f,0.38f,0.27f);
-        sphere(px-0.205f,2.30f+y,pz,0.045f,0.075f,0.055f,0.52f,0.34f,0.24f);
-        sphere(px+0.205f,2.30f+y,pz,0.045f,0.075f,0.055f,0.52f,0.34f,0.24f);
-        sphere(px,2.49f+y,pz-0.015f,0.215f,0.105f,0.205f,0.035f,0.028f,0.025f);
-        sphere(px-0.13f,2.43f+y,pz-0.01f,0.10f,0.09f,0.17f,0.035f,0.028f,0.025f);
-        sphere(px+0.13f,2.43f+y,pz-0.01f,0.10f,0.09f,0.17f,0.035f,0.028f,0.025f);
-        sphere(px-0.072f,2.32f+y,pz+0.177f,0.023f,0.025f,0.018f,0.025f,0.020f,0.018f);
-        sphere(px+0.072f,2.32f+y,pz+0.177f,0.023f,0.025f,0.018f,0.025f,0.020f,0.018f);
-        sphere(px,2.265f+y,pz+0.19f,0.025f,0.04f,0.025f,0.43f,0.27f,0.19f);
-        box(px,2.205f+y,pz+0.176f,0.065f,0.012f,0.012f,0.20f,0.075f,0.065f);
-        // Shoulder joints, upper arms, elbows, forearms and hands.
-        float lx=px-0.43f, rx=px+0.43f;
-        float leftElbowY=1.42f+y+armSwing, rightElbowY=1.42f+y-armSwing;
-        limb(lx,1.78f+y,pz,lx,leftElbowY,pz+0.015f,0.14f,0.13f,0.14f,0.13f,0.075f,0.12f,0.17f);
-        limb(rx,1.78f+y,pz,rx,rightElbowY,pz+0.015f,0.14f,0.13f,0.14f,0.13f,0.075f,0.12f,0.17f);
-        sphere(lx,leftElbowY,pz+0.015f,0.105f,0.11f,0.105f,0.075f,0.12f,0.17f);
-        sphere(rx,rightElbowY,pz+0.015f,0.105f,0.11f,0.105f,0.075f,0.12f,0.17f);
-        limb(lx,leftElbowY,pz+0.015f,lx,1.12f+y+armSwing,pz+0.055f,0.095f,0.085f,0.095f,0.085f,0.075f,0.12f,0.17f);
-        limb(rx,rightElbowY,pz+0.015f,rx,1.12f+y-armSwing,pz+0.055f,0.095f,0.085f,0.095f,0.085f,0.075f,0.12f,0.17f);
-        sphere(lx,1.08f+y+armSwing,pz+0.06f,0.09f,0.12f,0.085f,0.56f,0.38f,0.27f);
-        sphere(rx,1.08f+y-armSwing,pz+0.06f,0.09f,0.12f,0.085f,0.56f,0.38f,0.27f);
+        // First-person view: hide the full player model and render only the visible forearms and hands.
+        drawFirstPersonArms(a, speed, walkTime);
 
     }
 
+
+
+    private float fpX(float side,float forward,float a){
+        return px + side*(float)Math.cos(a) + forward*(float)Math.sin(a);
+    }
+
+    private float fpZ(float side,float forward,float a){
+        return pz + side*(float)Math.sin(a) - forward*(float)Math.cos(a);
+    }
+
+    private void drawFirstPersonArms(float a,float speed,float time){
+        float sway=(float)Math.sin(time)*0.025f*speed;
+        float bob=(float)Math.abs(Math.sin(time))*0.018f*speed;
+        for(int sideSign=-1;sideSign<=1;sideSign+=2){
+            float side=sideSign;
+            float shoulderX=fpX(side*0.39f,0.08f,a);
+            float shoulderZ=fpZ(side*0.39f,0.08f,a);
+            float elbowX=fpX(side*0.29f,0.43f,a);
+            float elbowZ=fpZ(side*0.29f,0.43f,a);
+            float wristX=fpX(side*0.16f+sway*side,0.82f,a);
+            float wristZ=fpZ(side*0.16f+sway*side,0.82f,a);
+            float handX=fpX(side*0.15f+sway*side,0.94f,a);
+            float handZ=fpZ(side*0.15f+sway*side,0.94f,a);
+            float y1=1.30f-bob, y2=1.12f-bob, y3=1.03f-bob;
+            // Dark jacket sleeves, skin-coloured wrists and hands.
+            limb(shoulderX,y1,shoulderZ,elbowX,y2,elbowZ,0.13f,0.12f,0.13f,0.12f,0.075f,0.095f,0.13f);
+            limb(elbowX,y2,elbowZ,wristX,y3,wristZ,0.085f,0.08f,0.085f,0.08f,0.075f,0.095f,0.13f);
+            sphere(handX,y3-0.015f,handZ,0.085f,0.075f,0.105f,0.55f,0.36f,0.25f);
+            // Subtle curled fingers so the hands read clearly in first person.
+            for(int finger=0;finger<3;finger++){
+                float fingerSide=side*0.15f + (finger-1)*0.045f;
+                float fx=fpX(fingerSide+sway*side,1.015f,a);
+                float fz=fpZ(fingerSide+sway*side,1.015f,a);
+                limb(fx,y3-0.035f,fz,fpX(fingerSide+sway*side,1.075f,a),y3-0.055f,fpZ(fingerSide+sway*side,1.075f,a),0.018f,0.018f,0.018f,0.018f,0.55f,0.36f,0.25f);
+            }
+        }
+    }
 
     private void limb(float ax,float ay,float az,float bx,float by,float bz,
                        float radiusX,float radiusZ,float endX,float endZ,float r,float g,float bl){
