@@ -26,7 +26,7 @@ public class MainActivity extends Activity {
     private boolean threeD = true;
     private int nextType = 0;
     private int selected = 0;
-    private static final String PREFS = "mini_architect";
+    private static final String PREFS = "zero_architecture";
     private static final String KEY_PLAN = "saved_plan";
 
     private static class Room {
