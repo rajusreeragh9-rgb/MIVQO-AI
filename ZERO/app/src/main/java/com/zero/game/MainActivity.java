@@ -117,7 +117,13 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0,dp(48),1f);
         p.setMargins(dp(3),dp(3),dp(3),dp(3));
         row.addView(b,p);
-        b.setOnClickListener(click::run);
+        b.setClickable(true);
+        b.setFocusable(true);
+        b.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View view) {
+                click.run(view);
+            }
+        });
     }
 
     private void pickImage() {
