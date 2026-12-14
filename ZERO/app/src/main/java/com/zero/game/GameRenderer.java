@@ -104,6 +104,11 @@ public class GameRenderer implements GLSurfaceView.Renderer {
         box(0,-0.015f,0,9,0.04f,90,0.075f,0.085f,0.095f);
         box(-5.2f,0.02f,0,1.1f,0.12f,90,0.34f,0.35f,0.33f);
         box(5.2f,0.02f,0,1.1f,0.12f,90,0.34f,0.35f,0.33f);
+        // Concrete curb edges and small grass verges
+        box(-5.85f,0.10f,0,0.16f,0.20f,90,0.48f,0.49f,0.45f);
+        box(5.85f,0.10f,0,0.16f,0.20f,90,0.48f,0.49f,0.45f);
+        box(-7.15f,0.025f,0,1.9f,0.08f,90,0.12f,0.25f,0.13f);
+        box(7.15f,0.025f,0,1.9f,0.08f,90,0.12f,0.25f,0.13f);
         for(int z=-42;z<45;z+=8) box(0,0.012f,z,0.12f,0.025f,3.2f,0.82f,0.75f,0.48f);
 
         // City blocks with varied building silhouettes and lit windows
@@ -114,9 +119,22 @@ public class GameRenderer implements GLSurfaceView.Renderer {
             box(x, h1+0.25f, -19, 5.65f,0.5f,6.1f,0.12f,0.16f,0.19f);
             float h2=5.5f+((i+8)%4)*1.8f;
             box(x,h2*0.5f,19,5.8f,h2,6.5f,0.25f,0.28f,0.30f);
+            // Recessed-looking windows on the street-facing facade
             for(int floor=1;floor<=(int)(h1/2.1f);floor++){
                 for(int win=-1;win<=1;win++){
-                    box(x+win*1.45f,h1-floor*1.65f,-15.92f,0.72f,0.82f,0.035f,0.78f,0.67f,0.40f);
+                    float wy=h1-floor*1.65f;
+                    box(x+win*1.45f,wy,-15.92f,0.78f,0.90f,0.045f,0.055f,0.09f,0.12f);
+                    box(x+win*1.45f,wy,-15.86f,0.60f,0.70f,0.025f,0.48f,0.62f,0.68f);
+                    box(x+win*1.45f,wy-0.43f,-15.82f,0.82f,0.055f,0.10f,0.12f,0.15f,0.17f);
+                }
+            }
+            // Roof parapet and entrance
+            box(x,h1+0.62f,-19,5.7f,0.18f,6.2f,0.16f,0.20f,0.23f);
+            box(x,h1*0.12f,-15.88f,1.05f,1.65f,0.06f,0.07f,0.10f,0.12f);
+            // Rear block windows
+            for(int floor=1;floor<=(int)(h2/2.0f);floor++){
+                for(int win=-1;win<=1;win++){
+                    box(x+win*1.5f,h2-floor*1.45f,15.70f,0.78f,0.72f,0.04f,0.40f,0.54f,0.60f);
                 }
             }
         }
