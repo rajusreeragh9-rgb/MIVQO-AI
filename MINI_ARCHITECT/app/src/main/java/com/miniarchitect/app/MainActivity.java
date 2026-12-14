@@ -227,7 +227,9 @@ public class MainActivity extends Activity {
             Bitmap bitmap=Bitmap.createBitmap(1800,1300,Bitmap.Config.ARGB_8888);
             Canvas c=new Canvas(bitmap);
             c.drawColor(Color.rgb(248,249,246));
+            float oldScale=planView.scale, oldOx=planView.ox, oldOy=planView.oy;
             planView.drawPlan(c,1800,1300);
+            planView.scale=oldScale; planView.ox=oldOx; planView.oy=oldOy;
             String filename="MiniArchitect_"+System.currentTimeMillis()+".png";
             ContentValues values=new ContentValues();
             values.put(MediaStore.Images.Media.DISPLAY_NAME,filename);
@@ -248,6 +250,7 @@ public class MainActivity extends Activity {
     private class PlanView extends View {
         Paint p=new Paint(3);
         float scale=1,ox=0,oy=0,lastX,lastY;
+        boolean dragging=false;
         int bg=0xFFF7F8F5;
         PlanView(Context c){super(c);setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
         @Override protected void onDraw(Canvas canvas) {
@@ -267,6 +270,7 @@ public class MainActivity extends Activity {
             c.translate(ox,oy);c.scale(scale,scale);
         }
         void draw2D(Canvas c,int width,int height) {
+            c.save();
             setup(c,width,height);
             p.setStyle(Paint.Style.FILL);p.setColor(Color.WHITE);c.drawRoundRect(0,0,1100,820,24,24,p);
             p.setColor(0xFFE6ECE7);p.setStrokeWidth(1);p.setStyle(Paint.Style.STROKE);
@@ -333,23 +337,23 @@ public class MainActivity extends Activity {
             }
             float wx=(e.getX()-ox)/scale,wy=(e.getY()-oy)/scale;
             if(e.getAction()==MotionEvent.ACTION_DOWN) {
-                lastX=wx;lastY=wy;
+                lastX=wx;lastY=wy;dragging=false;
                 for(int i=rooms.size()-1;i>=0;i--){
                     Room r=rooms.get(i);
                     if(wx>=r.x-12&&wx<=r.x+r.w+12&&wy>=r.y-12&&wy<=r.y+r.h+12){
-                        selected=i;invalidate();refreshInfoOnly();return true;
+                        selected=i;dragging=true;invalidate();refreshInfoOnly();return true;
                     }
                 }
                 return true;
             } else if(e.getAction()==MotionEvent.ACTION_MOVE) {
                 Room r=current();
-                if(r!=null && (wx>=0&&wx<=1100&&wy>=0&&wy<=820)){
+                if(dragging && r!=null && (wx>=0&&wx<=1100&&wy>=0&&wy<=820)){
                     r.x=Math.max(0,Math.min(1100-r.w,r.x+(wx-lastX)));
                     r.y=Math.max(0,Math.min(820-r.h,r.y+(wy-lastY)));
                     lastX=wx;lastY=wy;invalidate();
                 }
                 return true;
-            } else if(e.getAction()==MotionEvent.ACTION_UP) {refresh();return true;}
+            } else if(e.getAction()==MotionEvent.ACTION_UP) {dragging=false;refresh();return true;}
             return true;
         }
         void selectNearest3D(float sx,float sy) {
