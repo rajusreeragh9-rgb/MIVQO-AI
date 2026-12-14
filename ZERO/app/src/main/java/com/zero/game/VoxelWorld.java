@@ -158,6 +158,9 @@ final class VoxelWorld {
     }
 
     private int terrainHeight(int x,int z){
+        // Flat starting clearing so the first-person camera begins above the ground.
+        int dx=x, dz=z-4;
+        if(dx*dx+dz*dz<36)return 0;
         double wave=Math.sin(x*0.19+z*0.11)*0.58+Math.cos(z*0.16-x*0.09)*0.42;
         double hills=Math.max(0.0,(wave+0.42)*4.0);
         return Math.min(7,(int)Math.floor(hills));
