@@ -94,6 +94,7 @@ public class MainActivity extends Activity {
         LinearLayout txHead = horizontal();
         TextView txTitle = label("RECENT TRANSACTIONS", 11, muted, true); txTitle.setLetterSpacing(.1f); txHead.addView(txTitle);
         View txGap = space(1); txHead.addView(txGap, new LinearLayout.LayoutParams(0, 1, 1));
+        Button calc = new Button(this); calc.setText("Calculator"); calc.setAllCaps(false); calc.setTextSize(12); calc.setTextColor(green); calc.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFE7F2EA)); calc.setOnClickListener(v -> calculatorDialog()); txHead.addView(calc);
         Button add = new Button(this); add.setText("+ Add"); add.setAllCaps(false); add.setTextSize(13); add.setTextColor(Color.WHITE);
         add.setBackgroundTintList(android.content.res.ColorStateList.valueOf(green)); add.setOnClickListener(v -> addDialog()); txHead.addView(add);
         LinearLayout.LayoutParams th = new LinearLayout.LayoutParams(-1, -2); th.topMargin = dp(24); th.bottomMargin = dp(10); page.addView(txHead);
@@ -152,6 +153,135 @@ public class MainActivity extends Activity {
         TextView amount=label((inc?"+":"−")+money(o.optDouble("amount",0)),13,inc?green:0xFFD45C50,true); card.addView(amount);
         card.setOnLongClickListener(v->{new AlertDialog.Builder(this).setTitle("Delete transaction?").setMessage("This will update your account balance.").setNegativeButton("Cancel",null).setPositiveButton("Delete",(d,w)->{JSONArray a=new JSONArray();for(int j=0;j<transactions.length();j++)if(j!=index)a.put(transactions.opt(j));transactions=a;save();refresh();}).show();return true;});
     }
+
+    private void calculatorDialog() {
+        LinearLayout panel = vertical();
+        panel.setPadding(dp(18), dp(12), dp(18), dp(12));
+        panel.setBackgroundColor(0xFFF5F7F5);
+        EditText display = input("0", InputType.TYPE_CLASS_TEXT | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        display.setTextSize(26);
+        display.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        display.setTextColor(ink);
+        display.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        display.setSingleLine(true);
+        display.setKeyListener(null);
+        display.setText("0");
+        LinearLayout.LayoutParams displayParams = new LinearLayout.LayoutParams(-1, dp(66));
+        displayParams.bottomMargin = dp(12);
+        panel.addView(display, displayParams);
+
+        String[][] keys = {
+            {"C", "⌫", "%", "÷"},
+            {"7", "8", "9", "×"},
+            {"4", "5", "6", "−"},
+            {"1", "2", "3", "+"},
+            {"±", "0", ".", "="}
+        };
+        final StringBuilder expression = new StringBuilder();
+        for (String[] line : keys) {
+            LinearLayout r = horizontal();
+            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, dp(54));
+            rowParams.bottomMargin = dp(7);
+            for (String key : line) {
+                Button b = new Button(this);
+                b.setText(key);
+                b.setAllCaps(false);
+                b.setTextSize(18);
+                boolean action = "÷×−+%=".contains(key) || "C".equals(key) || "⌫".equals(key) || "±".equals(key);
+                b.setTextColor("=".equals(key) ? Color.WHITE : action ? green : ink);
+                b.setBackgroundTintList(android.content.res.ColorStateList.valueOf("=".equals(key) ? green : Color.WHITE));
+                LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, -1, 1);
+                bp.leftMargin = dp(3); bp.rightMargin = dp(3);
+                r.addView(b, bp);
+                b.setOnClickListener(v -> {
+                    String current = expression.toString();
+                    if ("C".equals(key)) {
+                        expression.setLength(0); display.setText("0");
+                    } else if ("⌫".equals(key)) {
+                        if (expression.length() > 0) expression.deleteCharAt(expression.length() - 1);
+                        display.setText(expression.length() == 0 ? "0" : expression.toString());
+                    } else if ("=".equals(key)) {
+                        try {
+                            double result = new CalculatorParser(expression.toString()).parse();
+                            if (Double.isNaN(result) || Double.isInfinite(result)) throw new Exception();
+                            String out = (Math.abs(result - Math.rint(result)) < 0.000000001)
+                                ? String.valueOf((long)Math.rint(result))
+                                : String.format(Locale.US, "%.8f", result).replaceAll("0+$", "").replaceAll("\\.$", "");
+                            expression.setLength(0); expression.append(out); display.setText(out);
+                        } catch (Exception ex) {
+                            display.setText("Error"); expression.setLength(0);
+                        }
+                    } else if ("±".equals(key)) {
+                        if (expression.length() == 0) return;
+                        try {
+                            double n = Double.parseDouble(expression.toString());
+                            expression.setLength(0); expression.append(-n); display.setText(expression.toString());
+                        } catch (Exception ignored) { }
+                    } else if ("%".equals(key)) {
+                        if (expression.length() == 0) return;
+                        try {
+                            double n = Double.parseDouble(expression.toString()) / 100.0;
+                            expression.setLength(0); expression.append(n); display.setText(expression.toString());
+                        } catch (Exception ignored) { }
+                    } else {
+                        expression.append(key);
+                        display.setText(expression.toString());
+                    }
+                });
+            }
+            panel.addView(r, rowParams);
+        }
+        new AlertDialog.Builder(this).setTitle("Quick calculator").setView(panel)
+            .setNegativeButton("Close", null).show();
+    }
+
+    private static class CalculatorParser {
+        private final String input;
+        private int pos = 0;
+        CalculatorParser(String input) { this.input = input.replace("×", "*").replace("÷", "/").replace("−", "-").replace(" ", ""); }
+        double parse() {
+            if (input.length() == 0) throw new IllegalArgumentException("Empty");
+            double value = expression();
+            if (pos != input.length()) throw new IllegalArgumentException("Invalid");
+            return value;
+        }
+        private double expression() {
+            double value = term();
+            while (pos < input.length()) {
+                char c = input.charAt(pos);
+                if (c == '+') { pos++; value += term(); }
+                else if (c == '-') { pos++; value -= term(); }
+                else break;
+            }
+            return value;
+        }
+        private double term() {
+            double value = factor();
+            while (pos < input.length()) {
+                char c = input.charAt(pos);
+                if (c == '*') { pos++; value *= factor(); }
+                else if (c == '/') { pos++; double d = factor(); if (d == 0) throw new ArithmeticException(); value /= d; }
+                else break;
+            }
+            return value;
+        }
+        private double factor() {
+            if (pos < input.length() && (input.charAt(pos) == '+' || input.charAt(pos) == '-')) {
+                char sign = input.charAt(pos++); double v = factor(); return sign == '-' ? -v : v;
+            }
+            int start = pos;
+            boolean dot = false;
+            while (pos < input.length()) {
+                char c = input.charAt(pos);
+                if (Character.isDigit(c)) pos++;
+                else if (c == '.' && !dot) { dot = true; pos++; }
+                else break;
+            }
+            if (start == pos) throw new IllegalArgumentException("Number expected");
+            return Double.parseDouble(input.substring(start, pos));
+        }
+    }
+
     private EditText input(String hint, int type) {
         EditText e=new EditText(this);e.setSingleLine(true);e.setTextSize(15);e.setHint(hint);e.setInputType(type);e.setPadding(dp(12),dp(9),dp(12),dp(9));e.setBackground(bg(0xFFF0F4F1,10));return e;
     }
