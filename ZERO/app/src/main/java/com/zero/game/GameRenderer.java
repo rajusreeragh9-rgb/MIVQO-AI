@@ -189,26 +189,41 @@ public class GameRenderer implements GLSurfaceView.Renderer {
         float bob=(float)Math.abs(Math.sin(time))*0.018f*speed;
         for(int sideSign=-1;sideSign<=1;sideSign+=2){
             float side=sideSign;
-            float shoulderX=fpX(side*0.39f,0.08f,a);
-            float shoulderZ=fpZ(side*0.39f,0.08f,a);
-            float elbowX=fpX(side*0.29f,0.43f,a);
-            float elbowZ=fpZ(side*0.29f,0.43f,a);
-            float wristX=fpX(side*0.16f+sway*side,0.82f,a);
-            float wristZ=fpZ(side*0.16f+sway*side,0.82f,a);
-            float handX=fpX(side*0.15f+sway*side,0.94f,a);
-            float handZ=fpZ(side*0.15f+sway*side,0.94f,a);
-            float y1=1.30f-bob, y2=1.12f-bob, y3=1.03f-bob;
-            // Dark jacket sleeves, skin-coloured wrists and hands.
-            limb(shoulderX,y1,shoulderZ,elbowX,y2,elbowZ,0.13f,0.12f,0.13f,0.12f,0.075f,0.095f,0.13f);
-            limb(elbowX,y2,elbowZ,wristX,y3,wristZ,0.085f,0.08f,0.085f,0.08f,0.075f,0.095f,0.13f);
-            sphere(handX,y3-0.015f,handZ,0.085f,0.075f,0.105f,0.55f,0.36f,0.25f);
-            // Subtle curled fingers so the hands read clearly in first person.
-            for(int finger=0;finger<3;finger++){
-                float fingerSide=side*0.15f + (finger-1)*0.045f;
-                float fx=fpX(fingerSide+sway*side,1.015f,a);
-                float fz=fpZ(fingerSide+sway*side,1.015f,a);
-                limb(fx,y3-0.035f,fz,fpX(fingerSide+sway*side,1.075f,a),y3-0.055f,fpZ(fingerSide+sway*side,1.075f,a),0.018f,0.018f,0.018f,0.018f,0.55f,0.36f,0.25f);
+            float shoulderX=fpX(side*0.43f,0.02f,a);
+            float shoulderZ=fpZ(side*0.43f,0.02f,a);
+            float elbowX=fpX(side*0.31f,0.39f,a);
+            float elbowZ=fpZ(side*0.31f,0.39f,a);
+            float wristX=fpX(side*0.18f+sway*side,0.78f,a);
+            float wristZ=fpZ(side*0.18f+sway*side,0.78f,a);
+            float handX=fpX(side*0.17f+sway*side,0.91f,a);
+            float handZ=fpZ(side*0.17f+sway*side,0.91f,a);
+            float y1=1.31f-bob, y2=1.16f-bob, y3=1.055f-bob;
+            // Tailored dark sleeves with a visible cuff transition.
+            limb(shoulderX,y1,shoulderZ,elbowX,y2,elbowZ,0.145f,0.13f,0.145f,0.13f,0.045f,0.060f,0.075f);
+            sphere(elbowX,y2,elbowZ,0.105f,0.105f,0.105f,0.052f,0.067f,0.082f);
+            limb(elbowX,y2,elbowZ,wristX,y3,wristZ,0.092f,0.085f,0.092f,0.085f,0.045f,0.060f,0.075f);
+            limb(fpX(side*0.185f+sway*side,0.72f,a),y3+0.015f,fpZ(side*0.185f+sway*side,0.72f,a),
+                 fpX(side*0.185f+sway*side,0.82f,a),y3,fpZ(side*0.185f+sway*side,0.82f,a),
+                 0.096f,0.087f,0.096f,0.087f,0.12f,0.14f,0.16f);
+            // Palm, raised knuckle line, four separate fingers and a thumb.
+            sphere(handX,y3-0.015f,handZ,0.092f,0.060f,0.115f,0.57f,0.39f,0.29f);
+            for(int finger=0;finger<4;finger++){
+                float offset=(finger-1.5f)*0.040f;
+                float length=(finger==1||finger==2)?0.125f:0.105f;
+                float startForward=0.985f;
+                float endForward=startForward+length;
+                float fx=fpX(side*0.17f+offset+sway*side,startForward,a);
+                float fz=fpZ(side*0.17f+offset+sway*side,startForward,a);
+                float ex=fpX(side*0.17f+offset+sway*side,endForward,a);
+                float ez=fpZ(side*0.17f+offset+sway*side,endForward,a);
+                float fingerY=y3-0.025f+(finger==0||finger==3?0.008f:0f);
+                limb(fx,fingerY,fz,ex,fingerY-0.012f,ez,0.020f,0.020f,0.020f,0.020f,0.57f,0.39f,0.29f);
+                sphere(ex,fingerY-0.012f,ez,0.020f,0.020f,0.021f,0.57f,0.39f,0.29f);
             }
+            float thumbSide=side*0.17f-side*0.105f;
+            limb(fpX(thumbSide,0.91f,a),y3-0.01f,fpZ(thumbSide,0.91f,a),
+                 fpX(thumbSide+side*0.075f,1.015f,a),y3-0.035f,fpZ(thumbSide+side*0.075f,1.015f,a),
+                 0.027f,0.025f,0.027f,0.025f,0.57f,0.39f,0.29f);
         }
     }
 
@@ -326,7 +341,7 @@ public class GameRenderer implements GLSurfaceView.Renderer {
     }
 
     private void createSphereMesh(){
-        int stacks=12, slices=16;
+        int stacks=20, slices=24;
         float[] data=new float[(stacks+1)*(slices+1)*6];
         short[] idx=new short[stacks*slices*6];
         int p=0;
