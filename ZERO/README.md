@@ -1,16 +1,18 @@
-# ZERO — Android prototype
+# ZERO — 3D Architecture Studio
 
-This is a native Android Studio project using Java and OpenGL ES 2.0.
+Native Android Java application. The launcher opens the 3D architecture planner directly.
 
-## Open
-In Android Studio choose **File → Open** and select the `ZERO` folder (the folder containing `settings.gradle`).
+## Features
+- Create and arrange rooms in a 2D floor plan.
+- Switch to an isometric 3D architecture preview (opens by default).
+- Add, move, resize, rotate, rename and delete rooms.
+- Save the current plan locally and export a PNG image.
+- No AI model, external API, or third-party runtime engine is required.
 
-## Run
-Allow Android Studio to sync Gradle, install Android SDK Platform 35 if prompted, connect an Android device with USB debugging enabled (or start an emulator), then press **Run**.
+## Open in Android Studio
+Choose **File → Open** and select the `ZERO` folder (the folder containing `settings.gradle`). Sync Gradle, then Run.
 
 - Application ID: `com.zero.game`
 - Minimum Android version: Android 7.0 (API 24)
-- Orientation: Landscape
 
-## Current prototype
-A basic 3D test environment, third-person follow camera, and touch movement/look controls. This is an early playable foundation, not the final high-realism game.
+Note: The 3D view is a locally drawn isometric preview, not a fully navigable 3D CAD engine.
