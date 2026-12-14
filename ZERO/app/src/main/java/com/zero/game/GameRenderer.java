@@ -122,63 +122,83 @@ public class GameRenderer implements GLSurfaceView.Renderer {
 
 
     private void drawVoxelWorld(){
+        // ZERO Chapter 01: Minecraft-inspired block forest.
+        // Generate the visible terrain around the player so the world continues as they explore.
         final float B=2.0f;
-        // Rolling block terrain. Keep the spawn area flat and open.
-        for(int gz=-13;gz<=13;gz++){
-            for(int gx=-9;gx<=9;gx++){
+        int centerX=(int)Math.floor(px/B);
+        int centerZ=(int)Math.floor(pz/B);
+
+        for(int gz=-12;gz<=12;gz++){
+            for(int gx=-12;gx<=12;gx++){
+                int wxBlock=centerX+gx;
+                int wzBlock=centerZ+gz;
+                float wx=wxBlock*B;
+                float wz=wzBlock*B;
                 float distance=(float)Math.sqrt(gx*gx+(gz-2)*(gz-2));
-                int height;
-                if(distance<3.2f) height=0;
-                else {
-                    float wave=(float)(Math.sin(gx*0.62+gz*0.19)*0.55+Math.cos(gz*0.43-gx*0.17)*0.45);
-                    height=(int)Math.floor((wave+0.45f)*1.45f);
-                    height=Math.max(0,Math.min(2,height));
-                }
-                float wx=gx*B, wz=gz*B;
+                float wave=(float)(Math.sin(wxBlock*0.31f+wzBlock*0.17f)*0.55f
+                    +Math.cos(wzBlock*0.27f-wxBlock*0.13f)*0.45f);
+                int height=distance<3.5f?0:Math.max(0,Math.min(4,(int)Math.floor((wave+0.65f)*1.65f)));
                 for(int layer=0;layer<=height;layer++){
-                    float cy= -1.0f + layer*B;
-                    if(layer==height) box(wx,cy,wz,B,B,B,0.24f+0.035f*(gx&1),0.48f+0.045f*(gz&1),0.19f);
-                    else if(layer==0) box(wx,cy,wz,B,B,B,0.39f,0.25f,0.14f);
-                    else box(wx,cy,wz,B,B,B,0.34f,0.22f,0.13f);
+                    float cy=-1.0f+layer*B;
+                    if(layer==height){
+                        // Grass top blocks.
+                        box(wx,cy,wz,B,B,B,0.24f+0.025f*(wxBlock&1),0.49f+0.025f*(wzBlock&1),0.18f);
+                    }else if(layer>=height-2){
+                        // Dirt directly below grass.
+                        box(wx,cy,wz,B,B,B,0.39f,0.25f,0.14f);
+                    }else{
+                        // Stone deep under the soil.
+                        box(wx,cy,wz,B,B,B,0.40f,0.42f,0.44f);
+                    }
                 }
-                // Occasional exposed stone on higher ground.
-                if(height==2 && ((gx*7+gz*11)&3)==0)
-                    box(wx,1.08f,wz,B*0.98f,0.16f,B*0.98f,0.43f,0.45f,0.46f);
-            }
-        }
-        // Dense block trees around the clearing, with layered leaf crowns.
-        for(int gz=-12;gz<=12;gz+=4){
-            for(int gx=-8;gx<=8;gx+=4){
-                if(Math.abs(gx)<4 && gz>-3 && gz<7) continue;
-                if(((gx*3+gz*5)&3)==1) continue;
-                float x=gx*B, z=gz*B;
-                float baseY=1.0f;
-                box(x,baseY+1.0f,z,0.72f,2.0f,0.72f,0.30f,0.19f,0.10f);
-                box(x,baseY+2.9f,z,2.6f,1.9f,2.6f,0.12f,0.34f,0.15f);
-                box(x-0.85f,baseY+2.55f,z+0.45f,1.45f,1.35f,1.45f,0.15f,0.39f,0.17f);
-                box(x+0.78f,baseY+3.15f,z-0.35f,1.5f,1.45f,1.5f,0.10f,0.30f,0.13f);
-            }
-        }
-        // Block boulders and small grass patches.
-        for(int gz=-11;gz<=11;gz+=5){
-            for(int gx=-7;gx<=7;gx+=5){
-                if(((gx+gz)&1)==0){
-                    float x=gx*B+0.45f,z=gz*B-0.35f;
-                    box(x,0.42f,z,1.05f,0.85f,1.1f,0.42f,0.44f,0.45f);
-                    box(x+0.22f,0.88f,z-0.12f,0.58f,0.28f,0.62f,0.49f,0.50f,0.50f);
+                // Exposed stone on mountain slopes.
+                if(height>=3 && Math.floorMod(wxBlock*13+wzBlock*7,5)==0){
+                    box(wx,0.10f+height*0.15f,wz,B*0.96f,0.22f,B*0.96f,0.43f,0.45f,0.47f);
                 }
             }
         }
-        // A small stream made from blue voxel blocks on the far side.
-        for(int n=0;n<9;n++){
-            float x=-12.0f+n*2.0f;
-            float z=-22.0f+(float)Math.sin(n*0.7f)*1.5f;
+
+        // Procedural block trees. Their positions are deterministic in world coordinates.
+        for(int gz=-11;gz<=11;gz++){
+            for(int gx=-11;gx<=11;gx++){
+                int tx=centerX+gx, tz=centerZ+gz;
+                if(Math.floorMod(tx*17+tz*31,19)!=0) continue;
+                if(Math.abs(gx)<3 && Math.abs(gz-2)<4) continue; // keep the spawn clearing open
+                float x=tx*B, z=tz*B;
+                float trunkHeight=2.0f;
+                box(x,1.0f+trunkHeight*0.5f,z,0.62f,trunkHeight,0.62f,0.31f,0.19f,0.10f);
+                box(x,3.0f,z,2.2f,1.8f,2.2f,0.12f,0.36f,0.15f);
+                box(x-0.72f,2.65f,z+0.38f,1.45f,1.35f,1.45f,0.15f,0.40f,0.17f);
+                box(x+0.70f,3.18f,z-0.32f,1.45f,1.35f,1.45f,0.10f,0.31f,0.13f);
+                box(x,4.05f,z,1.15f,1.05f,1.15f,0.13f,0.37f,0.15f);
+            }
+        }
+
+        // Scattered block boulders.
+        for(int gz=-10;gz<=10;gz+=5){
+            for(int gx=-10;gx<=10;gx+=5){
+                int bx=centerX+gx, bz=centerZ+gz;
+                if(Math.floorMod(bx*5+bz*3,3)==0){
+                    float x=bx*B+0.35f,z=bz*B-0.25f;
+                    box(x,0.42f,z,1.05f,0.85f,1.10f,0.42f,0.44f,0.46f);
+                    box(x+0.18f,0.88f,z-0.12f,0.58f,0.28f,0.62f,0.49f,0.50f,0.52f);
+                }
+            }
+        }
+
+        // A block-built stream in the forest, shifting with the explored area.
+        int streamZ=centerZ-10;
+        for(int n=-7;n<=7;n++){
+            int sx=centerX+n;
+            float x=sx*B;
+            float z=(streamZ+(int)Math.round(Math.sin(sx*0.35f)*1.5f))*B;
             box(x,-0.18f,z,2.0f,0.18f,2.0f,0.12f,0.36f,0.56f);
         }
-        // Tiny flower/grass accents near the clearing.
-        for(int n=0;n<16;n++){
-            float x=(n%8-4)*2.1f+0.7f;
-            float z= -5.0f-(n/8)*2.4f;
+
+        // Small flowers beside the starting trail.
+        for(int n=0;n<18;n++){
+            float x=px+(n%6-3)*2.1f+0.7f;
+            float z=pz-5.0f-(n/6)*2.4f;
             box(x,0.12f,z,0.10f,0.24f,0.10f,0.20f,0.53f,0.16f);
             if((n&1)==0) box(x+0.10f,0.27f,z,0.16f,0.12f,0.16f,0.90f,0.72f,0.20f);
         }
