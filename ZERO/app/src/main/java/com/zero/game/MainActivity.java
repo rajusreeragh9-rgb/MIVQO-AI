@@ -65,7 +65,7 @@ public class MainActivity extends Activity {
             ring.setStyle(Paint.Style.STROKE);
             ring.setStrokeWidth(dp(2));
             knob.setColor(0xDDEAF2F6);
-            shine.setColor(0x558FFFFFF);
+            shine.setColor(0x55FFFFFF);
         }
 
         @Override protected void onDraw(Canvas canvas) {
