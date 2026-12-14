@@ -91,10 +91,22 @@ public class MainActivity extends Activity {
         String[] names={"Living Room","Bedroom","Kitchen","Dining Room","Bathroom","Study Room","Garage","Balcony","Store Room"};
         int[] colors={0xFFE9D5B0,0xFFD8C6EA,0xFFBFDCCB,0xFFF0D5A8,0xFFB9DDE5,0xFFD1DCEB,0xFFD7D7D7,0xFFD7E8D0,0xFFE8D9C8};
         new AlertDialog.Builder(this).setTitle("Add a room").setItems(names,(d,which)->{
-            float[][] spots={{10,10},{190,10},{10,180},{190,180},{10,330},{190,330},{10,10},{190,10},{10,180}};
-            float x=spots[(rooms.size())%spots.length][0], y=spots[(rooms.size())%spots.length][1];
-            rooms.add(new Room(names[which].toUpperCase(),x,y,150,130,colors[which])); selected=rooms.size()-1; mode3D=false; refresh();
+            float[] spot=findFreeSpot(150,130);
+            if(spot==null){toast("No empty space left on this floor. Resize or delete a room first.");return;}
+            rooms.add(new Room(names[which].toUpperCase(),spot[0],spot[1],150,130,colors[which])); selected=rooms.size()-1; mode3D=false; refresh();
         }).show();
+    }
+    private float[] findFreeSpot(float w,float h) {
+        for(float y=0;y<=FLOOR_H-h;y+=GRID) {
+            for(float x=0;x<=FLOOR_W-w;x+=GRID) {
+                boolean free=true;
+                for(Room r:rooms) {
+                    if(x<r.x+r.w && x+w>r.x && y<r.y+r.h && y+h>r.y) { free=false; break; }
+                }
+                if(free) return new float[]{x,y};
+            }
+        }
+        return null;
     }
     private void renameSelected() {
         if(!validSelection()) return;
