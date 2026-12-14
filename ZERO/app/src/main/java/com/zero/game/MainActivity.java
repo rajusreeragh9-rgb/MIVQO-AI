@@ -61,6 +61,7 @@ public class MainActivity extends Activity {
         private final ArrayList<String> items = new ArrayList<>();
         private int room = 1;
         private boolean clue1, key, chest, clue2, card, clue3, escaped;
+        private boolean paintingMoved = false;
         private boolean inspectOpen = false;
         private String inspectAction = "";
         private final ArrayList<Hotspot> spots = new ArrayList<>();
@@ -190,17 +191,31 @@ public class MainActivity extends Activity {
             if(room==1) {
                 // warm study: framed landscape, old timber desk and solid exit door
                 glow(c,97,193,100,Color.argb(35,255,195,115),Color.TRANSPARENT);
-                // painting frame with bevel and canvas
-                rect(c,45,137,151,258,Color.rgb(25,20,17),4);
-                gradient(c,48,140,148,255,Color.rgb(180,139,86),Color.rgb(70,46,29),2);
-                rect(c,54,146,142,249,Color.rgb(39,42,38),1);
-                gradient(c,59,151,137,244,Color.rgb(112,133,128),Color.rgb(37,54,51),0);
-                circle(c,111,179,15,Color.rgb(222,177,111));
-                // hills and dark tree silhouettes
-                color(Color.rgb(69,83,67)); c.drawPath(path(new float[]{59,222,78,193,94,211,113,187,137,220,137,242,59,242}),p);
-                line(c,61,228,136,228,Color.argb(120,222,190,132),1);
-                // picture glass reflection
-                line(c,62,155,94,155,Color.argb(45,255,255,255),2);
+                // The painting can be lifted to reveal a physical paper note on the wall.
+                if (!paintingMoved) {
+                    rect(c,45,137,151,258,Color.rgb(25,20,17),4);
+                    gradient(c,48,140,148,255,Color.rgb(180,139,86),Color.rgb(70,46,29),2);
+                    rect(c,54,146,142,249,Color.rgb(39,42,38),1);
+                    gradient(c,59,151,137,244,Color.rgb(112,133,128),Color.rgb(37,54,51),0);
+                    circle(c,111,179,15,Color.rgb(222,177,111));
+                    color(Color.rgb(69,83,67)); c.drawPath(path(new float[]{59,222,78,193,94,211,113,187,137,220,137,242,59,242}),p);
+                    line(c,61,228,136,228,Color.argb(120,222,190,132),1);
+                    line(c,62,155,94,155,Color.argb(45,255,255,255),2);
+                } else {
+                    // Dark recess and nail marks where the frame was hanging.
+                    rect(c,43,135,153,261,Color.rgb(31,27,23),4);
+                    rect(c,49,141,147,255,Color.rgb(48,42,34),2);
+                    line(c,54,147,142,147,Color.argb(75,220,195,150),1);
+                    // Folded aged note visibly pinned behind the removed painting.
+                    rect(c,69,166,131,239,Color.rgb(19,15,12),3);
+                    rect(c,66,162,128,235,Color.rgb(213,194,151),2);
+                    line(c,72,177,121,177,Color.rgb(135,111,77),1);
+                    line(c,72,188,116,188,Color.rgb(135,111,77),1);
+                    line(c,72,199,119,199,Color.rgb(135,111,77),1);
+                    line(c,72,210,108,210,Color.rgb(135,111,77),1);
+                    center(c,"NOTE",97,226,8,Color.rgb(92,67,42),true);
+                    circle(c,97,158,2,Color.rgb(169,55,42));
+                }
                 // door with recessed panels, hinges and brass handle
                 rect(c,292,137,370,291,Color.rgb(20,16,14),4);
                 wood(c,296,140,366,288,Color.rgb(105,68,43));
@@ -229,7 +244,7 @@ public class MainActivity extends Activity {
                 glow(c,207,275,60,Color.argb(25,255,196,104),Color.TRANSPARENT);
                 // hotspots remain invisible; touch areas match the drawn objects
                 spots.clear();
-                spots.add(new Hotspot(42,137,151,258,"PAINTING","clue1"));
+                spots.add(new Hotspot(42,137,151,258,paintingMoved?"HIDDEN NOTE":"PAINTING",paintingMoved?"hiddenNote":"revealPainting"));
                 spots.add(new Hotspot(160,285,354,420,"DESK DRAWER","drawer"));
                 spots.add(new Hotspot(289,135,375,294,"EXIT DOOR","door1"));
             } else if(room==2) {
@@ -452,7 +467,9 @@ public class MainActivity extends Activity {
             center(c,"X",332,145,17,ink,true);
             String title, detail;
             switch(inspectAction) {
-                case "clue1": title="FRAMED PAINTING"; detail="A loose frame may hide a note."; break;
+                case "revealPainting": title="FRAMED PAINTING"; detail="The frame is loose. Lift it to check behind."; break;
+                case "hiddenNote": title="HIDDEN NOTE"; detail="An aged paper note is pinned behind the painting."; break;
+                case "clue1": title="NOTE CLUE"; detail="The note contains a three-digit sequence."; break;
                 case "drawer": title="LOCKED DESK DRAWER"; detail="A small number lock is fitted to the drawer."; break;
                 case "door1": title="STUDY EXIT DOOR"; detail="A brass lock secures this old timber door."; break;
                 case "clue2": title="ARCHIVE BOOKSHELF"; detail="One book is pulled forward. Check its pages."; break;
@@ -540,8 +557,14 @@ public class MainActivity extends Activity {
         }
 
         private void act(String a) {
-            if(a.equals("clue1")) {
-                clue1=true; message("A note behind the painting","The faded note reads: 3 - 1 - 4. Remember the sequence.");
+            if(a.equals("revealPainting")) {
+                paintingMoved=true;
+                invalidate();
+                Toast.makeText(MainActivity.this,"You moved the painting. Something is hidden behind it.",Toast.LENGTH_SHORT).show();
+            } else if(a.equals("hiddenNote")) {
+                clue1=true;
+                invalidate();
+                message("Note behind the painting","The faded note reads: 3 - 1 - 4. Remember the sequence.");
             } else if(a.equals("drawer")) {
                 if(key) message("Desk drawer","The drawer is open. You already took the brass key.");
                 else codeDialog("Locked desk drawer","Enter the three-digit code from the painting.","314",()->{
@@ -581,7 +604,7 @@ public class MainActivity extends Activity {
             message("A small hint",h);
         }
         private void restart() {
-            room=1;clue1=false;key=false;chest=false;clue2=false;card=false;clue3=false;escaped=false;items.clear();invalidate();
+            room=1;clue1=false;paintingMoved=false;key=false;chest=false;clue2=false;card=false;clue3=false;escaped=false;inspectOpen=false;inspectAction="";items.clear();invalidate();
         }
     }
 }
