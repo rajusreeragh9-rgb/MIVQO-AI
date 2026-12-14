@@ -162,11 +162,13 @@ public class MainActivity extends Activity {
     private void showMoreMenu(View anchor) {
         PopupMenu popup = new PopupMenu(this, anchor);
         popup.getMenu().add("Monthly Report");
+        popup.getMenu().add("Monthly Savings Target");
         popup.getMenu().add("Set Opening Balance");
         popup.getMenu().add("Calculator");
         popup.setOnMenuItemClickListener(item -> {
             String title = item.getTitle().toString();
             if ("Monthly Report".equals(title)) monthlyReport(0);
+            else if ("Monthly Savings Target".equals(title)) savingsGoalDialog();
             else if ("Set Opening Balance".equals(title)) openingDialog();
             else if ("Calculator".equals(title)) calculatorDialog();
             return true;
@@ -270,6 +272,122 @@ public class MainActivity extends Activity {
         wrap.addView(row);
         wrap.addView(line, new LinearLayout.LayoutParams(-1, dp(1)));
         return wrap;
+    }
+
+    private static final double MONTHLY_SAVINGS_TARGET = 8200.0;
+
+    private String savingsKey() {
+        return "savings_goal_" + new SimpleDateFormat("yyyy_MM", Locale.US).format(new Date());
+    }
+
+    private double savedThisMonth() {
+        return getSharedPreferences(PREFS, 0).getFloat(savingsKey(), 0f);
+    }
+
+    private void addToSavings(double amount) {
+        getSharedPreferences(PREFS, 0).edit()
+            .putFloat(savingsKey(), (float)(savedThisMonth() + amount)).apply();
+    }
+
+    private int daysLeftInMonth() {
+        Calendar c = Calendar.getInstance();
+        int last = c.getActualMaximum(Calendar.DAY_OF_MONTH);
+        return Math.max(1, last - c.get(Calendar.DAY_OF_MONTH) + 1);
+    }
+
+    private void savingsGoalDialog() {
+        double saved = savedThisMonth();
+        double remaining = Math.max(0, MONTHLY_SAVINGS_TARGET - saved);
+        int days = daysLeftInMonth();
+        double daily = remaining / days;
+
+        LinearLayout box = vertical();
+        box.setPadding(dp(18), dp(10), dp(18), dp(8));
+        box.setBackgroundColor(0xFFF5F7F5);
+        TextView target = label("MONTHLY TARGET  ·  ₹8,200", 13, muted, true);
+        box.addView(target);
+        TextView progressText = label(money(saved) + " saved", 25, green, true);
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(-1, -2);
+        pp.topMargin = dp(10); box.addView(progressText, pp);
+
+        ProgressBar progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        progress.setMax(8200);
+        progress.setProgress((int)Math.min(8200, saved));
+        progress.setProgressTintList(android.content.res.ColorStateList.valueOf(green));
+        progress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFDCE7DE));
+        LinearLayout.LayoutParams bar = new LinearLayout.LayoutParams(-1, dp(12));
+        bar.topMargin = dp(10); bar.bottomMargin = dp(12); box.addView(progress, bar);
+
+        box.addView(reportLine("Amount remaining", money(remaining), 0xFFD45C50));
+        box.addView(reportLine("Days left (including today)", String.valueOf(days), ink));
+        box.addView(reportLine("Save per day from now", money(daily), green));
+
+        Button add = new Button(this);
+        add.setText("＋  Add savings");
+        add.setAllCaps(false);
+        add.setTextColor(Color.WHITE);
+        add.setBackgroundTintList(android.content.res.ColorStateList.valueOf(green));
+        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-1, dp(48));
+        ap.topMargin = dp(14); box.addView(add, ap);
+
+        Button split = new Button(this);
+        split.setText("Split today's income");
+        split.setAllCaps(false);
+        split.setTextColor(green);
+        split.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFE4F0E7));
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, dp(48));
+        sp.topMargin = dp(7); box.addView(split, sp);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+            .setTitle("Monthly savings plan")
+            .setView(box)
+            .setNegativeButton("Close", null)
+            .create();
+
+        add.setOnClickListener(v -> {
+            EditText amount = input("How much did you save today? (₹)",
+                InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+            new AlertDialog.Builder(this).setTitle("Add to monthly savings")
+                .setView(amount).setNegativeButton("Cancel", null)
+                .setPositiveButton("Add", (d, w) -> {
+                    try {
+                        double value = Double.parseDouble(amount.getText().toString().trim());
+                        if (value <= 0 || Double.isNaN(value) || Double.isInfinite(value)) throw new Exception();
+                        addToSavings(value);
+                        dialog.dismiss();
+                        savingsGoalDialog();
+                    } catch (Exception e) {
+                        Toast.makeText(this, "Enter a valid amount.", Toast.LENGTH_SHORT).show();
+                    }
+                }).show();
+        });
+
+        split.setOnClickListener(v -> dailyIncomeSplitDialog(daily, dialog));
+        dialog.show();
+    }
+
+    private void dailyIncomeSplitDialog(double suggestedSaving, AlertDialog goalDialog) {
+        EditText income = input("Today's total income (₹)",
+            InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        new AlertDialog.Builder(this).setTitle("Split today's income")
+            .setMessage("Based on your remaining monthly target, try to save " + money(suggestedSaving) + " today. Enter today's income to calculate the split.")
+            .setView(income).setNegativeButton("Back", null)
+            .setPositiveButton("Calculate", (d, w) -> {
+                try {
+                    double total = Double.parseDouble(income.getText().toString().trim());
+                    if (total < 0 || Double.isNaN(total) || Double.isInfinite(total)) throw new Exception();
+                    double save = Math.min(total, suggestedSaving);
+                    double expenseBudget = total - save;
+                    new AlertDialog.Builder(this).setTitle("Today's income plan")
+                        .setMessage("Today's income: " + money(total) +
+                            "\n\nPut aside for savings: " + money(save) +
+                            "\nAvailable for expenses: " + money(expenseBudget) +
+                            "\n\nAdd the actual amount you save using 'Add savings' to update your monthly progress.")
+                        .setPositiveButton("OK", null).show();
+                } catch (Exception e) {
+                    Toast.makeText(this, "Enter a valid income amount.", Toast.LENGTH_SHORT).show();
+                }
+            }).show();
     }
 
     private void calculatorDialog() {
