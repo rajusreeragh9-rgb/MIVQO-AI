@@ -61,6 +61,8 @@ public class MainActivity extends Activity {
         private final ArrayList<String> items = new ArrayList<>();
         private int room = 1;
         private boolean clue1, key, chest, clue2, card, clue3, escaped;
+        private boolean inspectOpen = false;
+        private String inspectAction = "";
         private final ArrayList<Hotspot> spots = new ArrayList<>();
         private float sx, sy, ox, oy, scale = 1f;
         private final int ink = Color.rgb(231, 237, 245);
@@ -155,6 +157,7 @@ public class MainActivity extends Activity {
             txt(c,"Tap an object in the room to inspect it.",27,731,10,muted,false);
             rect(c,300,700,374,736,Color.rgb(47,67,81),10);
             center(c,"GET HINT",337,722,10,ink,true);
+            if (inspectOpen) drawInspectOverlay(c);
         }
 
         private void drawRoom(Canvas c) {
@@ -419,12 +422,121 @@ public class MainActivity extends Activity {
                 if(y>470&&y<555) restart();
                 return true;
             }
+            if (inspectOpen) {
+                if (x>300 && y>160 && y<205) {
+                    inspectOpen=false; inspectAction=""; invalidate(); return true;
+                }
+                if (y>535 && y<590) {
+                    String action=inspectAction;
+                    inspectOpen=false; inspectAction=""; invalidate();
+                    act(action); return true;
+                }
+                return true;
+            }
             if(y>690&&y<746&&x>290) { showHint(); return true; }
             if(y>=98&&y<=488) {
-                for(Hotspot s:spots) if(s.r.contains(x,y)){act(s.action);return true;}
+                for(Hotspot s:spots) if(s.r.contains(x,y)){
+                    inspectAction=s.action; inspectOpen=true; invalidate(); return true;
+                }
             }
             invalidate();
             return true;
+        }
+
+
+        private void drawInspectOverlay(Canvas c) {
+            rect(c,18,96,382,665,Color.argb(235,3,7,12),18);
+            rect(c,28,108,372,650,Color.rgb(24,34,47),16);
+            txt(c,"OBJECT INSPECTION",48,143,11,teal,true);
+            rect(c,310,119,355,158,Color.rgb(55,66,78),9);
+            center(c,"X",332,145,17,ink,true);
+            String title, detail;
+            switch(inspectAction) {
+                case "clue1": title="FRAMED PAINTING"; detail="A loose frame may hide a note."; break;
+                case "drawer": title="LOCKED DESK DRAWER"; detail="A small number lock is fitted to the drawer."; break;
+                case "door1": title="STUDY EXIT DOOR"; detail="A brass lock secures this old timber door."; break;
+                case "clue2": title="ARCHIVE BOOKSHELF"; detail="One book is pulled forward. Check its pages."; break;
+                case "chest": title="METAL STORAGE CHEST"; detail="A three-digit combination lock protects it."; break;
+                case "door2": title="KEYCARD ACCESS DOOR"; detail="The electronic reader controls this door."; break;
+                case "panel": title="SECURITY CONTROL PANEL"; detail="The override console is waiting for a code."; break;
+                case "clue3": title="WALL CODE DISPLAY"; detail="Four symbols are arranged left to right."; break;
+                default: title="EMERGENCY BULKHEAD"; detail="The heavy door is connected to the control panel."; break;
+            }
+            center(c,title,200,190,13,ink,true);
+            rect(c,48,207,352,465,Color.rgb(10,16,23),12);
+            drawInspectArt(c,inspectAction);
+            center(c,detail,200,497,9,muted,false);
+            rect(c,48,535,352,590,teal,12);
+            center(c,"INSPECT / CONTINUE",200,569,14,Color.rgb(6,24,22),true);
+            center(c,"Close with X",200,621,9,muted,false);
+        }
+
+        private void drawInspectArt(Canvas c,String action) {
+            if(action.equals("clue1")) {
+                rect(c,104,222,296,450,Color.rgb(85,57,35),7);
+                rect(c,114,232,286,440,Color.rgb(177,137,82),4);
+                gradient(c,124,242,276,430,Color.rgb(113,145,143),Color.rgb(37,54,48),2);
+                glow(c,220,287,45,Color.argb(65,255,208,130),Color.TRANSPARENT);
+                circle(c,225,285,25,Color.rgb(225,178,107));
+                color(Color.rgb(61,82,65));
+                c.drawPath(path(new float[]{126,402,165,343,193,374,226,330,274,392,274,427,126,427}),p);
+                line(c,143,251,205,251,Color.argb(80,255,255,255),2);
+            } else if(action.equals("drawer")) {
+                rect(c,72,245,328,420,Color.rgb(52,34,23),8);
+                wood(c,82,253,318,410,Color.rgb(117,76,44));
+                rect(c,112,292,288,383,Color.rgb(39,27,20),5);
+                wood(c,119,299,281,376,Color.rgb(88,57,35));
+                rect(c,172,323,228,357,Color.rgb(24,29,31),5);
+                center(c,"3 1 4",200,347,18,gold,true);
+            } else if(action.equals("door1") || action.equals("door2") || action.equals("exit")) {
+                rect(c,112,220,288,452,Color.rgb(8,12,15),8);
+                if(action.equals("door1")) wood(c,122,230,278,442,Color.rgb(112,73,44));
+                else gradient(c,122,230,278,442,Color.rgb(102,119,119),Color.rgb(23,39,45),5);
+                rect(c,143,251,257,321,Color.argb(100,0,0,0),5);
+                rect(c,143,340,257,418,Color.argb(100,0,0,0),5);
+                circle(c,255,337,7,gold);
+                if(action.equals("door2")) {
+                    rect(c,76,323,116,405,Color.rgb(25,34,37),5);
+                    rect(c,84,333,108,378,Color.rgb(48,65,65),3);
+                    circle(c,96,320,7,card?teal:Color.rgb(190,61,49));
+                }
+                if(action.equals("exit")) rect(c,153,270,247,286,Color.rgb(50,105,81),3);
+            } else if(action.equals("clue2")) {
+                rect(c,67,232,333,444,Color.rgb(63,43,29),7);
+                wood(c,75,240,325,436,Color.rgb(103,69,43));
+                for(int row=0;row<3;row++) {
+                    rect(c,89,290+row*48,311,300+row*48,Color.rgb(35,27,20),2);
+                    for(int col=0;col<7;col++) {
+                        int x=94+col*30, y=282+row*48;
+                        int[] colors={0xff536653,0xff8b4939,0xffb18a4c,0xff46596b,0xff78634b};
+                        rect(c,x,y-28,x+23,y,colors[(col+row)%5],2);
+                    }
+                }
+            } else if(action.equals("chest")) {
+                rect(c,67,270,333,420,Color.rgb(18,24,28),12);
+                metal(c,78,258,322,405);
+                rect(c,91,306,309,395,Color.rgb(63,76,79),5);
+                rect(c,167,325,233,381,Color.rgb(28,35,38),6);
+                rect(c,178,335,222,370,Color.rgb(147,123,76),4);
+                circle(c,200,352,6,Color.rgb(24,29,30));
+            } else if(action.equals("panel")) {
+                rect(c,73,222,327,449,Color.rgb(37,50,62),12);
+                rect(c,91,240,309,353,Color.rgb(5,15,21),7);
+                gradient(c,99,248,301,345,Color.rgb(16,81,86),Color.rgb(4,25,34),4);
+                center(c,"SECURITY OVERRIDE",200,279,13,teal,true);
+                center(c,"_  _  _  _",200,324,27,ink,true);
+                for(int y=371;y<425;y+=25) for(int x=111;x<291;x+=42) {
+                    rect(c,x,y,x+28,y+17,Color.rgb(16,26,32),4);
+                    rect(c,x+3,y+3,x+25,y+13,Color.rgb(99,119,126),3);
+                }
+            } else {
+                rect(c,65,265,335,405,Color.rgb(24,35,46),8);
+                for(int i=0;i<4;i++) {
+                    rect(c,82+i*59,288,132+i*59,377,Color.rgb(55,71,82),7);
+                    center(c,new String[]{"2","0","4","8"}[i],107+i*59,346,34,gold,true);
+                }
+                glow(c,200,330,120,Color.argb(25,73,192,210),Color.TRANSPARENT);
+            }
         }
 
         private void act(String a) {
