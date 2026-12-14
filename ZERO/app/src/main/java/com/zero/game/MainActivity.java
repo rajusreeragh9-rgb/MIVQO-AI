@@ -559,18 +559,24 @@ public class MainActivity extends Activity {
         JSONArray all = getDebts();
         LinearLayout list = vertical();
         list.setPadding(dp(16), dp(8), dp(16), dp(8));
-        double outstanding = 0;
-        int openCount = 0;
+        double lentOutstanding = 0, borrowedOutstanding = 0;
+        int lentCount = 0, borrowedCount = 0;
         for (int i=0;i<all.length();i++) {
             JSONObject debt = all.optJSONObject(i);
             if (debt == null) continue;
             double remaining = debt.optDouble("remaining", debt.optDouble("amount", 0));
-            if (remaining > 0.009) { outstanding += remaining; openCount++; }
+            boolean borrowed = "BORROWED".equals(debt.optString("direction", "LENT"));
+            if (remaining > 0.009) {
+                if (borrowed) { borrowedOutstanding += remaining; borrowedCount++; }
+                else { lentOutstanding += remaining; lentCount++; }
+            }
         }
-        TextView summary = label("OUTSTANDING  ·  " + money(outstanding) + "   (" + openCount + " open)", 13, green, true);
-        summary.setPadding(0, dp(8), 0, dp(14)); list.addView(summary);
+        TextView lentSummary = label("MONEY YOU LENT  ·  " + money(lentOutstanding) + "   (" + lentCount + " open)", 13, green, true);
+        lentSummary.setPadding(0, dp(8), 0, dp(5)); list.addView(lentSummary);
+        TextView borrowedSummary = label("MONEY YOU BORROWED  ·  " + money(borrowedOutstanding) + "   (" + borrowedCount + " open)", 13, 0xFF3978C5, true);
+        borrowedSummary.setPadding(0, dp(5), 0, dp(14)); list.addView(borrowedSummary);
         if (all.length() == 0) {
-            TextView empty = label("No debts recorded yet.\nAdd an Expense and choose Debt.", 13, muted, false);
+            TextView empty = label("No debts recorded yet.\nAdd a transaction and choose a debt category.", 13, muted, false);
             empty.setPadding(0, dp(18), 0, dp(18)); list.addView(empty);
         }
         for (int i=0;i<all.length();i++) {
@@ -578,14 +584,16 @@ public class MainActivity extends Activity {
             String person = debt.optString("person", "Unknown");
             double amount = debt.optDouble("amount", 0);
             double remaining = debt.optDouble("remaining", amount);
+            boolean borrowed = "BORROWED".equals(debt.optString("direction", "LENT"));
+            String direction = borrowed ? "BORROWED FROM" : "LENT TO";
             LinearLayout row = vertical();
             row.setPadding(dp(13), dp(12), dp(13), dp(12));
             row.setBackground(bg(Color.WHITE, 14)); row.setElevation(dp(1));
             LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2); rp.bottomMargin = dp(8); list.addView(row, rp);
-            row.addView(label(person, 15, ink, true));
-            row.addView(label("Given: " + money(amount) + "   ·   Remaining: " + money(remaining), 12, remaining > 0.009 ? 0xFFD45C50 : green, true));
+            row.addView(label(direction + "  ·  " + person, 14, ink, true));
+            row.addView(label("Original: " + money(amount) + "   ·   Remaining: " + money(remaining), 12, remaining > 0.009 ? (borrowed ? 0xFF3978C5 : 0xFFD45C50) : green, true));
             row.addView(label(debt.optString("date", "") + "  ·  " + debt.optString("account", "Cash"), 10, muted, false));
-            if (remaining <= 0.009) row.addView(label("FULLY REPAID", 10, green, true));
+            if (remaining <= 0.009) row.addView(label("FULLY SETTLED", 10, green, true));
         }
         ScrollView scroll = new ScrollView(this); scroll.addView(list);
         new AlertDialog.Builder(this).setTitle("Debt list").setView(scroll)
@@ -605,12 +613,12 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,dp(48));ap.topMargin=dp(9);form.addView(account,ap);
 
         Spinner category=new Spinner(this);
-        String[] expenseCategories={"Food","Travel","Shopping","Bills","Health","Entertainment","Transfer","Debt","Other"};
-        String[] incomeCategories={"Salary","Business","Debt Repaid","Other"};
+        String[] expenseCategories={"Food","Travel","Shopping","Bills","Health","Entertainment","Transfer","Debt","Debt Returned","Other"};
+        String[] incomeCategories={"Salary","Business","Debt Received","Debt Repaid","Other"};
         category.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,expenseCategories));
         LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,dp(48));cp.topMargin=dp(7);form.addView(category,cp);
 
-        EditText person=input("Who did you lend money to?",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        EditText person=input("Person's name",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         LinearLayout.LayoutParams personParams=new LinearLayout.LayoutParams(-1,dp(52));personParams.topMargin=dp(7);form.addView(person,personParams);
         person.setVisibility(View.GONE);
 
@@ -625,18 +633,20 @@ public class MainActivity extends Activity {
         Runnable updateSpecialFields = () -> {
             boolean isIncome = income.isChecked();
             String selected = category.getSelectedItem() == null ? "" : String.valueOf(category.getSelectedItem());
-            boolean isDebt = !isIncome && "Debt".equals(selected);
-            boolean isRepayment = isIncome && "Debt Repaid".equals(selected);
-            person.setVisibility(isDebt ? View.VISIBLE : View.GONE);
-            debtPicker.setVisibility(isRepayment ? View.VISIBLE : View.GONE);
-            if (isRepayment) {
+            boolean isNewDebt = (!isIncome && "Debt".equals(selected)) || (isIncome && "Debt Received".equals(selected));
+            boolean isSettlement = (isIncome && "Debt Repaid".equals(selected)) || (!isIncome && "Debt Returned".equals(selected));
+            boolean settlementOfBorrowed = !isIncome && "Debt Returned".equals(selected);
+            person.setVisibility(isNewDebt ? View.VISIBLE : View.GONE);
+            debtPicker.setVisibility(isSettlement ? View.VISIBLE : View.GONE);
+            if (isSettlement) {
                 debtIds.clear();
                 java.util.ArrayList<String> labels = new java.util.ArrayList<>();
                 JSONArray all = getDebts();
                 for (int i=0;i<all.length();i++) {
                     JSONObject d = all.optJSONObject(i); if (d == null) continue;
                     double rem = d.optDouble("remaining", d.optDouble("amount",0));
-                    if (rem > 0.009) {
+                    boolean isBorrowedRecord = "BORROWED".equals(d.optString("direction", "LENT"));
+                    if (rem > 0.009 && isBorrowedRecord == settlementOfBorrowed) {
                         debtIds.add(d.optString("id"));
                         labels.add(d.optString("person") + " · " + money(rem) + " due");
                     }
@@ -667,16 +677,21 @@ public class MainActivity extends Activity {
             try {
                 String accountValue=account.getSelectedItemPosition()==0?"Cash":"Bank";
                 String dateValue=new SimpleDateFormat("dd MMM yyyy",Locale.getDefault()).format(new Date());
-                if (!isIncome && "Debt".equals(selectedCategory)) {
-                    String borrower=person.getText().toString().trim();
-                    if (borrower.isEmpty()) { person.setError("Enter the person's name"); return; }
+                boolean newLentDebt = !isIncome && "Debt".equals(selectedCategory);
+                boolean newBorrowedDebt = isIncome && "Debt Received".equals(selectedCategory);
+                boolean settleLentDebt = isIncome && "Debt Repaid".equals(selectedCategory);
+                boolean settleBorrowedDebt = !isIncome && "Debt Returned".equals(selectedCategory);
+                if (newLentDebt || newBorrowedDebt) {
+                    String otherPerson=person.getText().toString().trim();
+                    if (otherPerson.isEmpty()) { person.setError("Enter the person's name"); return; }
                     String debtId=String.valueOf(System.currentTimeMillis());
                     JSONObject debt=new JSONObject();
-                    debt.put("id",debtId); debt.put("person",borrower); debt.put("amount",value);
+                    debt.put("id",debtId); debt.put("person",otherPerson); debt.put("amount",value);
                     debt.put("remaining",value); debt.put("account",accountValue); debt.put("date",dateValue);
+                    debt.put("direction",newBorrowedDebt ? "BORROWED" : "LENT");
                     getDebts().put(debt); saveDebts(getDebts()); o.put("debtId",debtId);
                 }
-                if (isIncome && "Debt Repaid".equals(selectedCategory)) {
+                if (settleLentDebt || settleBorrowedDebt) {
                     if (debtIds.isEmpty() || debtPicker.getSelectedItemPosition()<0 || debtPicker.getSelectedItemPosition()>=debtIds.size()) {
                         Toast.makeText(this,"There are no outstanding debts to select.",Toast.LENGTH_SHORT).show(); return;
                     }
@@ -684,6 +699,10 @@ public class MainActivity extends Activity {
                     JSONObject selectedDebt=null;
                     for(int i=0;i<getDebts().length();i++){JSONObject d=getDebts().optJSONObject(i);if(d!=null&&debtId.equals(d.optString("id"))){selectedDebt=d;break;}}
                     if(selectedDebt==null){Toast.makeText(this,"Debt record not found.",Toast.LENGTH_SHORT).show();return;}
+                    boolean selectedIsBorrowed = "BORROWED".equals(selectedDebt.optString("direction", "LENT"));
+                    if (selectedIsBorrowed != settleBorrowedDebt) {
+                        Toast.makeText(this,"Select a matching debt record.",Toast.LENGTH_SHORT).show(); return;
+                    }
                     double remaining=selectedDebt.optDouble("remaining",selectedDebt.optDouble("amount",0));
                     if(value>remaining+0.009){amount.setError("Cannot exceed remaining debt: "+money(remaining));return;}
                     selectedDebt.put("remaining",Math.max(0,remaining-value));
