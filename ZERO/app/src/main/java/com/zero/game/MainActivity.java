@@ -308,7 +308,7 @@ public class MainActivity extends Activity {
             if(!brush||working==null)return false;
             float x=(e.getX()-offsetX)/scale,y=(e.getY()-offsetY)/scale;
             int w=working.getWidth(),h=working.getHeight();
-            if(e.getAction()==MotionEvent.ACTION_DOWN){mask=new boolean[w*h];lastX=x;lastY=y;markLine(x,y,x,y);invalidate();return true;}
+            if(e.getAction()==MotionEvent.ACTION_DOWN){if(mask==null || mask.length!=w*h) mask=new boolean[w*h];lastX=x;lastY=y;markLine(x,y,x,y);invalidate();return true;}
             if(e.getAction()==MotionEvent.ACTION_MOVE){markLine(lastX,lastY,x,y);lastX=x;lastY=y;invalidate();return true;}
             if(e.getAction()==MotionEvent.ACTION_UP){markLine(lastX,lastY,x,y);invalidate();return true;}
             return true;
