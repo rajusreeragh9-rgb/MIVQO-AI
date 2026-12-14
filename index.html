@@ -14,7 +14,7 @@
 .actions{position:absolute;right:20px;bottom:25px;display:grid;grid-template-columns:68px 68px;gap:12px;align-items:end;pointer-events:auto}.act{width:66px;height:66px;border-radius:50%;border:1px solid #ffffff66;background:#141923cc;color:#fff;font-weight:800;font-size:11px;touch-action:none}.act.big{width:74px;height:74px;background:#a72b3dcc;border-color:#ff8793}.act:active{transform:scale(.94);background:#d83d50}
 #toast{position:fixed;left:50%;top:23%;transform:translateX(-50%);background:#080a10e8;border:1px solid #e34b5d88;border-radius:10px;padding:10px 16px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;text-align:center;max-width:85vw}
 #start{position:fixed;inset:0;background:linear-gradient(#08090dbb,#08090dee);display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;z-index:5}.panel{max-width:440px}.panel h1{font-size:clamp(64px,18vw,100px);letter-spacing:.18em;margin:0 0 6px;padding-left:.18em}.panel p{color:#c0c3ce;line-height:1.8;font-size:14px}.startbtn{margin-top:14px;padding:14px 30px;border:0;border-radius:9px;background:#d83d50;color:white;font-weight:800;letter-spacing:.12em;font-size:14px}
-@media(min-width:800px){.stick{width:140px;height:140px;left:34px;bottom:30px}.nub{left:45px;top:45px}.actions{right:34px;bottom:30px}}
+@media(max-width:600px){#hud{padding:calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom))}.brand{font-size:18px}.mission{max-width:190px;padding:8px 9px;font-size:11px}.health{width:112px}#hint{font-size:10px;margin-bottom:25vh;max-width:80vw}.stick{width:112px;height:112px;left:max(12px,env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom))}.nub{left:32px;top:32px;width:46px;height:46px}.actions{right:max(12px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));grid-template-columns:58px 58px;gap:8px}.act{width:56px;height:56px;font-size:10px}.act.big{width:64px;height:64px}.panel p{font-size:13px;line-height:1.65}}\n@media(max-height:430px) and (orientation:landscape){#hud{padding:7px 12px}.brand{font-size:16px}.mission{padding:6px 8px}.stick{width:92px;height:92px;bottom:8px}.nub{left:25px;top:25px;width:40px;height:40px}.actions{bottom:8px;grid-template-columns:52px 52px}.act{width:50px;height:50px}.act.big{width:56px;height:56px}#hint{margin-bottom:18vh}}\n@media(min-width:800px){.stick{width:140px;height:140px;left:34px;bottom:30px}.nub{left:45px;top:45px}.actions{right:34px;bottom:30px}}
 </style>
 </head>
 <body>
@@ -36,9 +36,9 @@ const skyGeo=new THREE.SphereGeometry(150,32,20);
 const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,vertexShader:`varying vec3 vPos;void main(){vPos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,fragmentShader:`varying vec3 vPos;void main(){float h=normalize(vPos).y;vec3 low=vec3(.68,.66,.58);vec3 mid=vec3(.30,.43,.48);vec3 high=vec3(.055,.10,.16);vec3 col=mix(low,mid,smoothstep(-.08,.28,h));col=mix(col,high,smoothstep(.28,.85,h));gl_FragColor=vec4(col,1.0);}`});
 scene.add(new THREE.Mesh(skyGeo,skyMat));
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,180);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.outputColorSpace=THREE.SRGBColorSpace;root.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:devicePixelRatio<2,powerPreference:"high-performance"});const isMobile=matchMedia("(max-width: 800px)").matches;const renderScale=()=>Math.min(devicePixelRatio,isMobile?1.15:1.5);renderer.setPixelRatio(renderScale());renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.outputColorSpace=THREE.SRGBColorSpace;root.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xd8e5ef,0x34402e,1.35));
-const moon=new THREE.DirectionalLight(0xffe2bd,3.1);moon.position.set(-25,38,18);moon.castShadow=true;moon.shadow.mapSize.set(2048,2048);moon.shadow.camera.left=-55;moon.shadow.camera.right=55;moon.shadow.camera.top=55;moon.shadow.camera.bottom=-55;moon.shadow.bias=-0.00025;scene.add(moon);
+const moon=new THREE.DirectionalLight(0xffe2bd,3.1);moon.position.set(-25,38,18);moon.castShadow=true;moon.shadow.mapSize.set(isMobile?1024:2048,isMobile?1024:2048);moon.shadow.camera.left=-55;moon.shadow.camera.right=55;moon.shadow.camera.top=55;moon.shadow.camera.bottom=-55;moon.shadow.bias=-0.00025;scene.add(moon);
 // Procedural soil-and-grass texture: generated locally, no external asset required.
 const texCanvas=document.createElement('canvas');texCanvas.width=512;texCanvas.height=512;const tx=texCanvas.getContext('2d');tx.fillStyle='#46523a';tx.fillRect(0,0,512,512);
 for(let i=0;i<18000;i++){const x=Math.random()*512,y=Math.random()*512,v=45+Math.random()*65;tx.fillStyle='rgba('+Math.floor(v*.72)+','+Math.floor(v)+','+Math.floor(v*.55)+','+(.08+Math.random()*.2)+')';tx.fillRect(x,y,1+Math.random()*3,1+Math.random()*3)}
@@ -85,7 +85,7 @@ document.getElementById('attack').addEventListener('pointerdown',e=>{e.preventDe
 // Drag on the right side of the screen to rotate the camera and look around.
 let lookPointer=null,lastLookX=0;
 renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientX>innerWidth*.48){lookPointer=e.pointerId;lastLookX=e.clientX;renderer.domElement.setPointerCapture(e.pointerId)}});
-renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId===lookPointer){const dx=e.clientX-lastLookX;lastLookX=e.clientX;yaw-=dx*.008}});
+renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId===lookPointer){const dx=e.clientX-lastLookX;lastLookX=e.clientX;yaw-=dx*(innerWidth<600?.0065:.008)}});
 function endLook(e){if(e.pointerId===lookPointer)lookPointer=null}
 renderer.domElement.addEventListener('pointerup',endLook);renderer.domElement.addEventListener('pointercancel',endLook);
 const stick=document.getElementById('stick'),nub=document.getElementById('nub');let stickId=null;
@@ -117,7 +117,7 @@ function animate(){
  renderer.render(scene,camera)
 }
 camera.position.set(0,5,16);camera.lookAt(0,2,0);
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(renderScale())});
 document.getElementById('play').addEventListener('click',()=>{
  introStep++;
  if(introStep<introPages.length){document.getElementById('introText').innerHTML=introPages[introStep];document.getElementById('play').textContent=introStep===introPages.length-1?'ഗെയിം ആരംഭിക്കുക':'തുടരുക';return}
