@@ -359,7 +359,7 @@ public class MainActivity extends Activity {
             RectF destination = new RectF(offsetX, offsetY, offsetX + width, offsetY + height);
             canvas.drawBitmap(bitmap, null, destination, bitmapPaint);
             Paint border = new Paint(Paint.ANTI_ALIAS_FLAG);
-            border.setColor(0x668FFFFFF);
+            border.setColor(0x66FFFFFF);
             border.setStyle(Paint.Style.STROKE);
             border.setStrokeWidth(dp(1));
             canvas.drawRect(destination, border);
