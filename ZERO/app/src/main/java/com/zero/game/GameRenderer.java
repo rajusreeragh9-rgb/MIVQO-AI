@@ -118,7 +118,7 @@ public class GameRenderer implements GLSurfaceView.Renderer {
 
         // First-person view: hide the full player model and render only the visible forearms and hands.
         if(handRenderer!=null && handRenderer.isLoaded()) handRenderer.draw(projection,view,px,pz,yaw,(float)Math.abs(Math.sin(walkTime))*0.018f*speed);
-        else drawFirstPersonArms(a, speed, walkTime);
+        else { GLES20.glUseProgram(program); drawFirstPersonArms(a, speed, walkTime); }
 
     }
 
