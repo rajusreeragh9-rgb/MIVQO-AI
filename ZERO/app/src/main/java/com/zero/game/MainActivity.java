@@ -223,7 +223,7 @@ public class MainActivity extends Activity {
             p.setTextSize(11); p.setColor(0xFF52645A);
             c.drawText("3D HOUSE PREVIEW",300,385,p);
         }
-        private float projectX(float x,float y,float z){return 300f+(x-y)*0.64f;}
+        private float projectX(float x,float y,float z){return 335f+(x-y)*0.64f;}
         private float projectY(float x,float y,float z){return 35f+(x+y)*0.30f-z;}
         private int darken(int color,float f){return Color.rgb((int)(Color.red(color)*f),(int)(Color.green(color)*f),(int)(Color.blue(color)*f));}
         private int hitRoom(float x,float y){
