@@ -827,8 +827,20 @@ public class MainActivity extends Activity {
                     }
                     double remaining=selectedDebt.optDouble("remaining",selectedDebt.optDouble("amount",0));
                     if(value>remaining+0.009){amount.setError("ബാക്കിയുള്ള കടത്തേക്കാൾ കൂടുതൽ തുക നൽകാനാവില്ല: "+money(remaining));return;}
-                    selectedDebt.put("remaining",Math.max(0,remaining-value));
-                    selectedDebt.put("lastPaid",dateValue);
+                    double newRemaining = Math.max(0, remaining - value);
+                    if (newRemaining <= 0.009) {
+                        JSONArray debtRecords = getDebts();
+                        for (int i = debtRecords.length() - 1; i >= 0; i--) {
+                            JSONObject record = debtRecords.optJSONObject(i);
+                            if (record != null && debtId.equals(record.optString("id"))) {
+                                debtRecords.remove(i);
+                                break;
+                            }
+                        }
+                    } else {
+                        selectedDebt.put("remaining", newRemaining);
+                        selectedDebt.put("lastPaid", dateValue);
+                    }
                     saveDebts(getDebts()); o.put("debtId",debtId);
                 }
                 o.put("type",isIncome?"Income":"Expense"); o.put("amount",value);
