@@ -1,4 +1,5 @@
 name: Deploy ZERO to GitHub Pages
+# Fresh push creates a clean run with a single Pages artifact.
 
 on:
   push:
