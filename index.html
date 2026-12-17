@@ -71,12 +71,40 @@ footer{text-align:center;color:#738297;font-size:11px;padding:25px 10px 35px;let
 @keyframes blink{0%,44%,48%,100%{scale:1 1}46%{scale:1 .12}}
 
 @media(prefers-reduced-motion:reduce){.cartoon *{animation:none!important}}
+
+/* Cinematic autoplay presentation */
+header{padding:10px 12px 8px}
+main{width:min(100%,1100px);padding:10px}
+.topline{justify-content:center}
+#counter{letter-spacing:.12em}
+#voice{position:absolute;right:12px;top:12px;z-index:5;padding:7px 10px;font-size:11px}
+.stage{aspect-ratio:16/9;min-height:250px;border-radius:8px;border:0;box-shadow:0 18px 60px #000b}
+.cartoon-host svg{animation:cinemaZoom 6.5s ease-in-out both}
+.cartoon-host{transition:opacity .45s ease}
+.cartoon-host svg .person{animation:cinemaCharacter 2.8s ease-in-out infinite}
+.stage-title{top:16px;bottom:auto;left:18px;right:18px}
+.stage-title .kicker{font-size:10px}
+.stage-title h1{font-size:clamp(18px,3.5vw,27px)}
+.stage-title p{display:none}
+.scene-caption{top:auto;bottom:14px;left:5%;right:5%;font-size:clamp(15px,2.7vw,22px);font-weight:600;line-height:1.65;letter-spacing:0;background:linear-gradient(90deg,#050912e8,#050912c9);border:1px solid #ffffff30;border-radius:8px;padding:12px 16px;text-align:center;box-shadow:0 5px 25px #0009}
+.dialogue{margin:0 auto 10px;max-width:850px;min-height:0;padding:10px 14px;text-align:center;background:transparent;border:0;font-size:14px;line-height:1.7;color:#dbe9f8}
+.dialogue small{display:inline;margin-left:8px}
+.scene-progress{margin:8px 0 14px}
+.scene-progress #sceneCounter{font-size:10px}
+.reading{padding:0}
+.reading h2,.reading .story,.scene-controls,.controls:not(.scene-controls){display:none!important}
+.chapter-list{display:none!important}
+footer{padding:10px}
+@keyframes cinemaZoom{0%{transform:scale(1.02) translateX(0)}45%{transform:scale(1.11) translateX(-.5%)}100%{transform:scale(1.17) translateX(.5%)}}
+@keyframes cinemaCharacter{0%,100%{translate:0 0}50%{translate:0 -7px}}
+@media(max-width:520px){main{padding:5px}.stage{min-height:230px;border-radius:4px}.scene-caption{bottom:8px;padding:9px 10px}.dialogue{font-size:13px;padding:8px 5px}.scene-progress{margin:7px 0 10px}}
+
 </style></head>
 <body>
 <header><div class="brand">SHADOW<small>THE RISE · PART ONE</small></div></header>
 <main>
 <div class="topline"><span id="counter">പ്രാരംഭം</span><button id="voice">ശബ്ദം ഓൺ ചെയ്യുക</button></div>
-<div class="stage"><div class="art" id="art"></div><div class="scene-caption">ക്വീൻസ്ടൗൺ · രാവിലെ 7:12 · CEROയുടെ മുറി</div>
+<div class="stage"><div class="art" id="art"></div><div class="scene-caption" id="subtitle">ക്വീൻസ്ടൗൺ · രാവിലെ 7:12 · CEROയുടെ മുറി</div>
 <div id="cartoonScene" class="cartoon-host" aria-live="polite"></div><div class="stage-title"><div class="kicker" id="place">THE BEGINNING</div><h1 id="title">ചുവന്ന വെളിച്ചം</h1><p id="tagline">ഒരു സാധാരണ ജീവിതത്തിന് പിന്നിൽ മറഞ്ഞിരുന്ന പ്രപഞ്ച രഹസ്യം.</p></div></div>
 <div class="scene-progress"><span id="sceneCounter">സീൻ 1</span><div class="progress"><span id="progress"></span></div></div>
 <nav class="chapter-list" id="chapters" aria-label="അധ്യായങ്ങൾ"></nav>
@@ -126,7 +154,7 @@ function drawScene(s){
  return '<svg class="cartoon" viewBox="0 0 960 540" role="img" aria-label="'+s.title+' cartoon scene"><defs><linearGradient id="shade" x2="0" y2="1"><stop stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#02050d" stop-opacity=".7"/></linearGradient></defs>'+room+people+'<rect width="960" height="540" fill="url(#shade)"/><g class="float" fill="#fff2d4" opacity=".55"><circle cx="560" cy="100" r="3"/><circle cx="610" cy="150" r="2"/><circle cx="700" cy="220" r="3"/></g></svg>';
 }
 function speakText(t){if(!('speechSynthesis'in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ml-IN';u.rate=.9;speechSynthesis.speak(u);}
-function renderScene(){const list=sceneData(),s=list[sceneIndex];$('cartoonScene').innerHTML=drawScene(s);$('sceneCounter').textContent='സീൻ '+(sceneIndex+1)+' / '+list.length;$('place').textContent=s.place;$('title').textContent=s.title;$('tagline').textContent=episodes[current].tag;$('dialogue').innerHTML=s.line+'<small>— '+s.speaker+'</small>';$('scenePrev').disabled=sceneIndex===0;$('sceneNext').textContent=sceneIndex===list.length-1?'അടുത്ത അധ്യായം →':'അടുത്ത സീൻ →';$('progress').style.width=((sceneIndex+1)/list.length*100)+'%';}
+function renderScene(){const list=sceneData(),s=list[sceneIndex];$('cartoonScene').style.opacity='0';$('cartoonScene').innerHTML=drawScene(s);requestAnimationFrame(()=>{$('cartoonScene').style.opacity='1';});$('subtitle').textContent=s.line;$('sceneCounter').textContent='സീൻ '+(sceneIndex+1)+' / '+list.length;$('place').textContent=s.place;$('title').textContent=s.title;$('tagline').textContent=episodes[current].tag;$('dialogue').innerHTML=s.line+'<small>— '+s.speaker+'</small>';$('scenePrev').disabled=sceneIndex===0;$('sceneNext').textContent=sceneIndex===list.length-1?'അടുത്ത അധ്യായം →':'അടുത്ത സീൻ →';$('progress').style.width=((sceneIndex+1)/list.length*100)+'%';}
 function render(){const e=episodes[current];$('counter').textContent=(current===0?'പ്രാരംഭം':e.n+' / 9');$('heading').textContent=(current===0?'പ്രാരംഭം':e.n)+' — '+e.name;$('story').textContent=e.text;$('prev').disabled=current===0;$('next').textContent=current===episodes.length-1?'ആരംഭത്തിലേക്ക് ↺':'അടുത്ത അധ്യായം →';document.querySelectorAll('.chapter-list button').forEach((b,i)=>b.classList.toggle('active',i===current));sceneIndex=0;renderScene();}
 function stopAuto(){if(autoTimer){clearInterval(autoTimer);autoTimer=null;}$('autoPlay').textContent='▶ സ്വയം പ്ലേ';}
 function nextScene(){const list=sceneData();if(sceneIndex<list.length-1){sceneIndex++;renderScene();}else{stopAuto();current=current===episodes.length-1?0:current+1;render();}if(voice)speakText(sceneData()[sceneIndex].line);}
