@@ -1,130 +1,106 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ml">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#080808">
-  <title>ZERO — Puzzle Master</title>
-  <style>
-    :root{color-scheme:dark;--bg:#080808;--panel:#121212;--line:#292929;--muted:#999;--white:#f5f5f5;--accent:#b7ff4a;--bad:#ff6868}
-    *{box-sizing:border-box}
-    body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#1b1b1b 0%,var(--bg) 58%);color:var(--white);font-family:Arial,Helvetica,sans-serif}
-    button{font:inherit}
-    .wrap{width:min(100% - 32px,720px);margin:0 auto;padding:28px 0 40px;min-height:100vh;display:flex;flex-direction:column}
-    header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:8px 0 18px}
-    .brand{font-size:18px;font-weight:800;letter-spacing:.28em}.brand span{color:var(--accent)}
-    .tag{font-size:11px;letter-spacing:.18em;color:var(--muted)}
-    main{flex:1;display:flex;align-items:center;justify-content:center;padding:34px 0}
-    .screen{width:100%;text-align:center}
-    .eyebrow{color:var(--accent);font-size:11px;letter-spacing:.24em;text-transform:uppercase;margin-bottom:16px}
-    h1{font-size:clamp(42px,12vw,76px);letter-spacing:.12em;margin:0 0 12px}
-    h2{font-size:clamp(26px,7vw,38px);margin:0 0 12px}
-    p{color:var(--muted);line-height:1.6}
-    .intro{max-width:440px;margin:0 auto 28px}
-    .btn{border:1px solid var(--accent);background:var(--accent);color:#090909;border-radius:8px;padding:15px 28px;font-weight:800;letter-spacing:.08em;cursor:pointer;min-width:170px}
-    .btn:hover{filter:brightness(.92)}.btn:focus-visible,.choice:focus-visible{outline:2px solid white;outline-offset:3px}
-    .btn.secondary{background:transparent;color:var(--white);border-color:var(--line)}
-    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:22px}
-    .stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:13px 8px}
-    .stat small{display:block;color:var(--muted);font-size:10px;letter-spacing:.15em;margin-bottom:7px}
-    .stat strong{font-size:20px}
-    .progress{height:4px;background:#252525;border-radius:9px;overflow:hidden;margin:0 0 28px}
-    .bar{height:100%;width:0;background:var(--accent);transition:width .25s}
-    .question-card{background:linear-gradient(145deg,#171717,#101010);border:1px solid var(--line);border-radius:16px;padding:clamp(20px,5vw,34px);text-align:left}
-    .question-card .eyebrow{text-align:center}
-    .question{font-size:clamp(21px,5vw,30px);font-weight:700;text-align:center;line-height:1.35;margin:12px 0 26px}
-    .choices{display:grid;grid-template-columns:1fr 1fr;gap:11px}
-    .choice{background:#202020;border:1px solid #363636;color:var(--white);border-radius:9px;padding:16px 10px;cursor:pointer;font-size:17px;min-height:58px}
-    .choice:hover:not(:disabled){border-color:var(--accent);background:#262b20}
-    .choice:disabled{cursor:default;opacity:.8}
-    .choice.correct{border-color:var(--accent);background:#1d2a13;color:var(--accent)}
-    .choice.wrong{border-color:var(--bad);background:#2b1717;color:var(--bad)}
-    .feedback{min-height:28px;text-align:center;margin:17px 0 0;font-weight:700}
-    .feedback.good{color:var(--accent)}.feedback.bad{color:var(--bad)}
-    .actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px}
-    .hidden{display:none!important}
-    footer{text-align:center;color:#666;font-size:11px;letter-spacing:.12em;padding-top:16px}
-    @media(max-width:420px){.wrap{width:min(100% - 24px,720px);padding-top:18px}.choices{gap:8px}.choice{font-size:15px;padding:13px 7px}}
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080d16">
+<title>SHADOW — THE RISE</title>
+<style>
+:root{color-scheme:dark;--blue:#77baff;--white:#f4f6fa}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#05080e;color:var(--white);font-family:Arial,"Noto Sans Malayalam",sans-serif}
+body{overflow:hidden}
+#movie{position:relative;width:100%;height:100svh;min-height:520px;overflow:hidden;background:#0b1522}
+.scene{position:absolute;inset:0;display:grid;place-items:center;opacity:0;visibility:hidden;transform:scale(1.04);transition:opacity 1.2s ease,transform 5s ease,visibility 1.2s}
+.scene.active{opacity:1;visibility:visible;transform:scale(1)}
+.backdrop{position:absolute;inset:0;overflow:hidden}
+.scene:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.88),transparent 58%,rgba(0,0,0,.18));pointer-events:none}
+.sky{background:linear-gradient(#14263b 0%,#52657a 52%,#d49b6c 100%)}
+.sun{position:absolute;width:clamp(100px,24vw,220px);height:clamp(100px,24vw,220px);border-radius:50%;background:#ffd9a0;filter:blur(2px);right:15%;top:13%;box-shadow:0 0 90px 35px #f2b77a66}
+.hills{position:absolute;bottom:0;width:100%;height:40%;background:#182b2a;clip-path:polygon(0 35%,18% 5%,35% 42%,55% 10%,74% 40%,88% 12%,100% 35%,100% 100%,0 100%)}
+.house{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:min(75vw,560px);height:42%;background:#343b3d;clip-path:polygon(0 25%,50% 0,100% 25%,100% 100%,0 100%)}
+.house:before{content:"";position:absolute;left:43%;top:48%;width:16%;height:52%;background:#171d20}
+.window{position:absolute;top:43%;left:17%;width:17%;height:22%;background:#f5c58a;box-shadow:0 0 28px #ffc77a}
+.bedroom{background:linear-gradient(110deg,#111a27,#3d4650 55%,#b18a68)}
+.bedroom .windowlight{position:absolute;right:0;top:0;width:42%;height:72%;background:linear-gradient(130deg,#f3c18c88,#fff0d055);clip-path:polygon(25% 0,100% 0,100% 100%,0 65%)}
+.bed{position:absolute;bottom:0;left:5%;width:90%;height:36%;background:#1c2837;border-radius:18px 18px 0 0}
+.pillow{position:absolute;bottom:27%;left:15%;width:34%;height:15%;border-radius:20px;background:#c1c5c5}
+.person{position:absolute;bottom:23%;left:38%;width:25%;height:42%;background:linear-gradient(90deg,#10151c,#28313b);border-radius:48% 48% 12% 12%;transform:rotate(-8deg)}
+.person:before{content:"";position:absolute;top:-23%;left:25%;width:52%;height:28%;border-radius:50%;background:#9a684d}
+.person:after{content:"";position:absolute;top:-26%;left:20%;width:62%;height:18%;border-radius:50% 50% 20% 20%;background:#151719}
+.kitchen{background:linear-gradient(120deg,#33414a,#a78a70 65%,#e1b98e)}
+.kitchen .counter{position:absolute;bottom:0;width:100%;height:34%;background:#252a2b}
+.kitchen .cup{position:absolute;bottom:34%;left:25%;width:70px;height:75px;border-radius:5px 5px 18px 18px;background:#e5e0d5;box-shadow:0 0 20px #fff5}
+.kitchen .woman{position:absolute;bottom:25%;right:22%;width:130px;height:250px;background:#7b3436;border-radius:55px 55px 0 0}
+.kitchen .woman:before{content:"";position:absolute;top:-60px;left:30px;width:75px;height:75px;border-radius:50%;background:#a87558;box-shadow:0 -12px 0 5px #28201c}
+hall{display:block}
+.hall{background:linear-gradient(90deg,#1b2429,#776b5e 55%,#d3ad81)}
+.hall .door{position:absolute;right:13%;bottom:0;width:30%;height:75%;background:#3b3029;border:8px solid #201c19}
+.hall .man{position:absolute;bottom:0;left:38%;width:140px;height:330px;background:#151a20;border-radius:60px 60px 0 0}
+.hall .man:before{content:"";position:absolute;top:-65px;left:30px;width:80px;height:80px;border-radius:50%;background:#986b53}
+.copy{position:relative;z-index:2;text-align:center;width:min(90%,760px);padding:24px;margin-top:28vh;text-shadow:0 2px 15px #000}
+.kicker{font-size:11px;letter-spacing:.28em;color:#b5d9ff;text-transform:uppercase;margin-bottom:14px}
+.line{font-size:clamp(20px,4.5vw,34px);font-weight:700;line-height:1.5;min-height:3em}
+.sub{font-size:clamp(14px,3vw,18px);color:#e0e6ee;margin-top:8px}
+.controls{position:absolute;z-index:5;top:16px;right:16px;display:flex;gap:8px}
+button{border:1px solid #ffffff55;background:#07101caa;color:white;border-radius:30px;padding:10px 14px;font-size:12px;cursor:pointer;backdrop-filter:blur(8px)}
+button:hover{border-color:var(--blue)}
+#progress{position:absolute;z-index:5;bottom:0;left:0;height:3px;background:#ffffff25;width:100%}
+#fill{height:100%;width:0;background:var(--blue);transition:width .2s linear}
+#end{position:absolute;inset:0;z-index:4;display:none;place-items:center;text-align:center;background:radial-gradient(circle,#14283d,#03060b 70%)}
+#end.show{display:grid}
+#end h1{font-size:clamp(44px,12vw,90px);letter-spacing:.16em;margin:0;color:#eaf4ff;text-shadow:0 0 30px #328fff}
+#end p{letter-spacing:.3em;color:#a9c9e8}
+#end button{margin-top:25px;padding:13px 24px}
+#hint{position:absolute;z-index:6;bottom:18px;left:0;width:100%;text-align:center;color:#d4dbe3aa;font-size:11px;letter-spacing:.08em}
+@media(max-width:500px){.copy{margin-top:34vh}.kitchen .woman{right:13%;transform:scale(.8);transform-origin:bottom}.hall .man{left:30%;transform:scale(.8);transform-origin:bottom}}
+</style>
 </head>
 <body>
-<div class="wrap">
-  <header><div class="brand">ZE<span>R</span>O</div><div class="tag">PUZZLE MASTER</div></header>
-  <main>
-    <section id="home" class="screen">
-      <div class="eyebrow">Think beyond the obvious</div>
-      <h1>ZERO</h1>
-      <h2 style="font-size:19px;letter-spacing:.2em">PUZZLE MASTER</h2>
-      <p class="intro">Test your logic, spot the patterns and solve your way through 12 challenges. Every answer takes you one step further.</p>
-      <button class="btn" id="start">START GAME</button>
-      <p style="font-size:12px;margin-top:18px">12 LEVELS · LOGIC · PATTERNS · MATH</p>
-    </section>
-    <section id="game" class="screen hidden">
-      <div class="stats">
-        <div class="stat"><small>LEVEL</small><strong id="level">1 / 12</strong></div>
-        <div class="stat"><small>SCORE</small><strong id="score">0</strong></div>
-        <div class="stat"><small>TIME</small><strong id="time">00:00</strong></div>
-      </div>
-      <div class="progress"><div class="bar" id="bar"></div></div>
-      <div class="question-card">
-        <div class="eyebrow" id="category">NUMBER PATTERN</div>
-        <div class="question" id="question">What comes next?</div>
-        <div class="choices" id="choices"></div>
-        <div class="feedback" id="feedback" aria-live="polite"></div>
-      </div>
-      <div class="actions"><button class="btn secondary" id="quit">QUIT GAME</button><button class="btn hidden" id="next">NEXT LEVEL</button></div>
-    </section>
-    <section id="result" class="screen hidden">
-      <div class="eyebrow">Challenge complete</div>
-      <h2 id="resultTitle">YOU DID IT</h2>
-      <p id="resultText"></p>
-      <div class="stats" style="margin:26px 0"><div class="stat"><small>FINAL SCORE</small><strong id="finalScore">0</strong></div><div class="stat"><small>LEVELS</small><strong>12 / 12</strong></div><div class="stat"><small>TIME</small><strong id="finalTime">00:00</strong></div></div>
-      <button class="btn" id="again">PLAY AGAIN</button>
-    </section>
-  </main>
-  <footer>ZERO © 2026 · KEEP THINKING</footer>
+<div id="movie" aria-label="SHADOW കഥയുടെ തുടക്കം">
+  <section class="scene active" data-duration="5500">
+    <div class="backdrop sky"><div class="sun"></div><div class="hills"></div><div class="house"><div class="window"></div></div></div>
+    <div class="copy"><div class="kicker">Queenstown · രാവിലെ 6:30</div><div class="line">ഒരു സാധാരണ പ്രഭാതം…</div><div class="sub">ആ ദിവസം മറ്റെല്ലാ ദിവസങ്ങളെയും പോലെ തന്നെയായിരുന്നു.</div></div>
+  </section>
+  <section class="scene" data-duration="6000">
+    <div class="backdrop bedroom"><div class="windowlight"></div><div class="bed"></div><div class="pillow"></div><div class="person"></div></div>
+    <div class="copy"><div class="kicker">Ceroയുടെ മുറി</div><div class="line">സൂര്യപ്രകാശം ജനലിലൂടെ മുറിയിലേക്ക് വീണു.</div><div class="sub">Cero ഇപ്പോഴും ഉറക്കത്തിലായിരുന്നു.</div></div>
+  </section>
+  <section class="scene" data-duration="6000">
+    <div class="backdrop kitchen"><div class="counter"></div><div class="cup"></div><div class="woman"></div></div>
+    <div class="copy"><div class="kicker">അടുക്കളയിൽ നിന്ന്</div><div class="line">“Cero… എഴുന്നേൽക്കൂ മോനേ! സമയം ഒരുപാടായി!”</div><div class="sub">— Ashley, അവന്റെ അമ്മ</div></div>
+  </section>
+  <section class="scene" data-duration="5500">
+    <div class="backdrop bedroom"><div class="windowlight"></div><div class="bed"></div><div class="pillow"></div><div class="person" style="transform:rotate(0) translateY(-10px)"></div></div>
+    <div class="copy"><div class="kicker">Ceroയുടെ മുറി</div><div class="line">“അയ്യോ… അഞ്ച് മിനിറ്റ് കൂടി, അമ്മേ…”</div><div class="sub">ഉറക്കച്ചടവോടെ Cero മറുപടി പറഞ്ഞു.</div></div>
+  </section>
+  <section class="scene" data-duration="6500">
+    <div class="backdrop hall"><div class="door"></div><div class="man"></div></div>
+    <div class="copy"><div class="kicker">വീടിന്റെ താഴത്തെ നില</div><div class="line">“അഞ്ച് മിനിറ്റ് എന്ന് പറഞ്ഞിട്ട് അരമണിക്കൂറായി!”</div><div class="sub">അമ്മയുടെ ശബ്ദം വീണ്ടും ഉയർന്നു.</div></div>
+  </section>
+  <section class="scene" data-duration="4500">
+    <div class="backdrop sky"><div class="sun"></div><div class="hills"></div><div class="house"><div class="window"></div></div></div>
+    <div class="copy"><div class="kicker">അന്ന് Cero അറിഞ്ഞിരുന്നില്ല…</div><div class="line">അവന്റെ ജീവിതം ഇനി ഒരിക്കലും പഴയതുപോലെയാകില്ലെന്ന്.</div><div class="sub">ഇതായിരുന്നു എല്ലാത്തിന്റെയും തുടക്കം.</div></div>
+  </section>
+  <div class="controls"><button id="sound">ശബ്ദം ഓൺ</button><button id="skip">ഇൻട്രോ ഒഴിവാക്കുക</button></div>
+  <div id="progress"><div id="fill"></div></div><div id="hint">ശബ്ദത്തിനായി “ശബ്ദം ഓൺ” അമർത്തുക · INTRO SAMPLE</div>
+  <div id="end"><div><div class="kicker">ഒരു പുതിയ കഥ ആരംഭിക്കുന്നു</div><h1>SHADOW</h1><p>THE RISE</p><button id="replay">വീണ്ടും കാണുക</button></div></div>
 </div>
 <script>
-(() => {
-  const puzzles = [
-    {c:"NUMBER PATTERN",q:"2, 4, 8, 16, ?",a:["24","30","32","36"],correct:"32",why:"Each number is doubled."},
-    {c:"QUICK MATH",q:"What is 15 × 3 − 5?",a:["35","40","45","50"],correct:"40",why:"15 × 3 = 45, then 45 − 5 = 40."},
-    {c:"ODD ONE OUT",q:"Which one does not belong?",a:["Triangle","Square","Circle","Rectangle"],correct:"Circle",why:"The circle has no straight sides or corners."},
-    {c:"NUMBER PATTERN",q:"1, 4, 9, 16, ?",a:["20","24","25","36"],correct:"25",why:"These are square numbers: 1², 2², 3², 4², 5²."},
-    {c:"LOGIC",q:"You have 3 apples and take away 2. How many do you have?",a:["1","2","3","5"],correct:"2",why:"You took 2 apples, so you have 2."},
-    {c:"QUICK MATH",q:"Half of 80, plus 10, equals?",a:["40","45","50","60"],correct:"50",why:"Half of 80 is 40; 40 + 10 = 50."},
-    {c:"LETTER PATTERN",q:"A, C, E, G, ?",a:["H","I","J","K"],correct:"I",why:"The pattern skips one letter each time."},
-    {c:"LOGIC",q:"A farmer has 10 sheep. All but 4 run away. How many remain?",a:["4","6","10","14"],correct:"4",why:"All but 4 means 4 remain."},
-    {c:"NUMBER PATTERN",q:"3, 6, 11, 18, ?",a:["25","27","29","30"],correct:"27",why:"Add 3, then 5, then 7, then 9."},
-    {c:"QUICK MATH",q:"What is 100 ÷ 4 + 7?",a:["25","30","32","35"],correct:"32",why:"100 ÷ 4 = 25; 25 + 7 = 32."},
-    {c:"ODD ONE OUT",q:"Which is not a primary colour of light?",a:["Red","Green","Blue","Yellow"],correct:"Yellow",why:"The primary colours of light are red, green and blue."},
-    {c:"FINAL CHALLENGE",q:"If 5 machines make 5 items in 5 minutes, how long do 100 machines take to make 100 items?",a:["5 minutes","20 minutes","100 minutes","500 minutes"],correct:"5 minutes",why:"Each machine makes one item in 5 minutes, so 100 machines make 100 items in 5 minutes."}
-  ];
-  const $ = id => document.getElementById(id);
-  let level=0,score=0,seconds=0,timer=null,locked=false;
-  const show = id => { ["home","game","result"].forEach(x=>$(x).classList.toggle("hidden",x!==id)); };
-  const clock = n => String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
-  function start(){level=0;score=0;seconds=0;clearInterval(timer);timer=setInterval(()=>{seconds++;$("time").textContent=clock(seconds)},1000);show("game");render();}
-  function render(){
-    locked=false;const p=puzzles[level];
-    $("level").textContent=(level+1)+" / "+puzzles.length;$("score").textContent=score;
-    $("bar").style.width=(level/puzzles.length*100)+"%";
-    $("category").textContent=p.c;$("question").textContent=p.q;
-    $("feedback").textContent="";$("feedback").className="feedback";$("next").classList.add("hidden");
-    $("choices").replaceChildren();
-    p.a.forEach(choice=>{const b=document.createElement("button");b.className="choice";b.textContent=choice;b.addEventListener("click",()=>answer(choice,b));$("choices").appendChild(b);});
-  }
-  function answer(choice,button){
-    if(locked)return;locked=true;const p=puzzles[level],correct=choice===p.correct;
-    [...$("choices").children].forEach(b=>{b.disabled=true;if(b.textContent===p.correct)b.classList.add("correct");});
-    if(correct){score+=10;$("feedback").textContent="CORRECT — "+p.why;$("feedback").classList.add("good");}
-    else{button.classList.add("wrong");$("feedback").textContent="NOT QUITE — "+p.why;$("feedback").classList.add("bad");}
-    $("score").textContent=score;$("bar").style.width=((level+1)/puzzles.length*100)+"%";
-    $("next").textContent=level===puzzles.length-1?"VIEW RESULTS":"NEXT LEVEL";$("next").classList.remove("hidden");
-  }
-  function next(){if(!locked)return;if(level<puzzles.length-1){level++;render();}else finish();}
-  function finish(){clearInterval(timer);$("finalScore").textContent=score;$("finalTime").textContent=clock(seconds);$("resultTitle").textContent=score===120?"PERFECT SCORE":score>=80?"GREAT WORK":"CHALLENGE COMPLETE";$("resultText").textContent="You completed all 12 levels and earned "+score+" points. "+(score===120?"Flawless solving.": "Keep practising and beat your score next time.");show("result");}
-  $("start").addEventListener("click",start);$("again").addEventListener("click",start);$("next").addEventListener("click",next);$("quit").addEventListener("click",()=>{clearInterval(timer);show("home");});
+(()=>{
+ const scenes=[...document.querySelectorAll('.scene')],fill=document.getElementById('fill');
+ const total=scenes.reduce((n,s)=>n+Number(s.dataset.duration),0);
+ let index=0,elapsed=0,last=0,playing=true,sound=false,raf=0;
+ const say=(text)=>{if(!sound||!('speechSynthesis'in window))return; speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='ml-IN';u.rate=.88;u.pitch=1; speechSynthesis.speak(u)};
+ const dialogue=['ഒരു സാധാരണ പ്രഭാതം.','Cero ഇപ്പോഴും ഉറക്കത്തിലായിരുന്നു.','Cero… എഴുന്നേൽക്കൂ മോനേ! സമയം ഒരുപാടായി!','അയ്യോ… അഞ്ച് മിനിറ്റ് കൂടി, അമ്മേ…','അഞ്ച് മിനിറ്റ് എന്ന് പറഞ്ഞിട്ട് അരമണിക്കൂറായി!','അവന്റെ ജീവിതം ഇനി ഒരിക്കലും പഴയതുപോലെയാകില്ല.'];
+ function show(i){scenes.forEach((s,n)=>s.classList.toggle('active',n===i));const text=scenes[i].querySelector('.line').textContent;say(dialogue[i]||text)}
+ function finish(){playing=false;cancelAnimationFrame(raf);document.getElementById('end').classList.add('show');fill.style.width='100%';if(sound)say('ഇതായിരുന്നു എല്ലാത്തിന്റെയും തുടക്കം. ഷാഡോ, ദി റൈസ്.')}
+ function tick(t){if(!playing)return;if(!last)last=t;const dt=t-last;last=t;elapsed+=dt;let before=0;for(let i=0;i<scenes.length;i++){const d=Number(scenes[i].dataset.duration);if(elapsed<before+d){if(index!==i){index=i;show(i)}break;}before+=d;}fill.style.width=Math.min(100,elapsed/total*100)+'%';if(elapsed>=total){finish();return}raf=requestAnimationFrame(tick)}
+ function start(){document.getElementById('end').classList.remove('show');elapsed=0;index=0;last=0;playing=true;fill.style.width='0';show(0);cancelAnimationFrame(raf);raf=requestAnimationFrame(tick)}
+ document.getElementById('sound').addEventListener('click',()=>{sound=!sound;document.getElementById('sound').textContent=sound?'ശബ്ദം ഓഫ്':'ശബ്ദം ഓൺ';if(sound)say(dialogue[index]) ;else if('speechSynthesis'in window)speechSynthesis.cancel()});
+ document.getElementById('skip').addEventListener('click',finish);
+ document.getElementById('replay').addEventListener('click',start);
+ show(0);raf=requestAnimationFrame(tick);
 })();
 </script>
 </body>
