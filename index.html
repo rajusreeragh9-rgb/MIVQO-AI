@@ -1,107 +1,71 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ml">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#080d16">
-<title>SHADOW — THE RISE</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05080e">
+<title>SHADOW — THE RISE | PART ONE</title>
 <style>
-:root{color-scheme:dark;--blue:#77baff;--white:#f4f6fa}
-*{box-sizing:border-box}
-html,body{margin:0;min-height:100%;background:#05080e;color:var(--white);font-family:Arial,"Noto Sans Malayalam",sans-serif}
-body{overflow:hidden}
-#movie{position:relative;width:100%;height:100svh;min-height:520px;overflow:hidden;background:#0b1522}
-.scene{position:absolute;inset:0;display:grid;place-items:center;opacity:0;visibility:hidden;transform:scale(1.04);transition:opacity 1.2s ease,transform 5s ease,visibility 1.2s}
-.scene.active{opacity:1;visibility:visible;transform:scale(1)}
-.backdrop{position:absolute;inset:0;overflow:hidden}
-.scene:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.82),transparent 58%,rgba(0,0,0,.18));pointer-events:none}.bedroom:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(3,8,15,.22),transparent 60%)}
-.sky{background:linear-gradient(#14263b 0%,#52657a 52%,#d49b6c 100%)}
-.sun{position:absolute;width:clamp(100px,24vw,220px);height:clamp(100px,24vw,220px);border-radius:50%;background:#ffd9a0;filter:blur(2px);right:15%;top:13%;box-shadow:0 0 90px 35px #f2b77a66}
-.hills{position:absolute;bottom:0;width:100%;height:40%;background:#182b2a;clip-path:polygon(0 35%,18% 5%,35% 42%,55% 10%,74% 40%,88% 12%,100% 35%,100% 100%,0 100%)}
-.house{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:min(75vw,560px);height:42%;background:#343b3d;clip-path:polygon(0 25%,50% 0,100% 25%,100% 100%,0 100%)}
-.house:before{content:"";position:absolute;left:43%;top:48%;width:16%;height:52%;background:#171d20}
-.window{position:absolute;top:43%;left:17%;width:17%;height:22%;background:#f5c58a;box-shadow:0 0 28px #ffc77a}
-.bedroom{background:#111a27 url('assets/cero-waking.jpg') center center/cover no-repeat}.bedroom .windowlight,.bedroom .bed,.bedroom .pillow,.bedroom .person{display:none}
-.bedroom .windowlight{position:absolute;right:0;top:0;width:42%;height:72%;background:linear-gradient(130deg,#f3c18c88,#fff0d055);clip-path:polygon(25% 0,100% 0,100% 100%,0 65%)}
-.bed{position:absolute;bottom:0;left:5%;width:90%;height:36%;background:#1c2837;border-radius:18px 18px 0 0}
-.pillow{position:absolute;bottom:27%;left:15%;width:34%;height:15%;border-radius:20px;background:#c1c5c5}
-.person{position:absolute;bottom:23%;left:38%;width:25%;height:42%;background:linear-gradient(90deg,#10151c,#28313b);border-radius:48% 48% 12% 12%;transform:rotate(-8deg)}
-.person:before{content:"";position:absolute;top:-23%;left:25%;width:52%;height:28%;border-radius:50%;background:#9a684d}
-.person:after{content:"";position:absolute;top:-26%;left:20%;width:62%;height:18%;border-radius:50% 50% 20% 20%;background:#151719}
-.kitchen{background:linear-gradient(120deg,#33414a,#a78a70 65%,#e1b98e)}
-.kitchen .counter{position:absolute;bottom:0;width:100%;height:34%;background:#252a2b}
-.kitchen .cup{position:absolute;bottom:34%;left:25%;width:70px;height:75px;border-radius:5px 5px 18px 18px;background:#e5e0d5;box-shadow:0 0 20px #fff5}
-.kitchen .woman{position:absolute;bottom:25%;right:22%;width:130px;height:250px;background:#7b3436;border-radius:55px 55px 0 0}
-.kitchen .woman:before{content:"";position:absolute;top:-60px;left:30px;width:75px;height:75px;border-radius:50%;background:#a87558;box-shadow:0 -12px 0 5px #28201c}
-hall{display:block}
-.hall{background:linear-gradient(90deg,#1b2429,#776b5e 55%,#d3ad81)}
-.hall .door{position:absolute;right:13%;bottom:0;width:30%;height:75%;background:#3b3029;border:8px solid #201c19}
-.hall .man{position:absolute;bottom:0;left:38%;width:140px;height:330px;background:#151a20;border-radius:60px 60px 0 0}
-.hall .man:before{content:"";position:absolute;top:-65px;left:30px;width:80px;height:80px;border-radius:50%;background:#986b53}
-.copy{position:relative;z-index:2;text-align:center;width:min(90%,760px);padding:24px;margin-top:28vh;text-shadow:0 2px 15px #000}
-.kicker{font-size:11px;letter-spacing:.28em;color:#b5d9ff;text-transform:uppercase;margin-bottom:14px}
-.line{font-size:clamp(20px,4.5vw,34px);font-weight:700;line-height:1.5;min-height:3em}
-.sub{font-size:clamp(14px,3vw,18px);color:#e0e6ee;margin-top:8px}
-.controls{position:absolute;z-index:5;top:16px;right:16px;display:flex;gap:8px}
-button{border:1px solid #ffffff55;background:#07101caa;color:white;border-radius:30px;padding:10px 14px;font-size:12px;cursor:pointer;backdrop-filter:blur(8px)}
-button:hover{border-color:var(--blue)}
-#progress{position:absolute;z-index:5;bottom:0;left:0;height:3px;background:#ffffff25;width:100%}
-#fill{height:100%;width:0;background:var(--blue);transition:width .2s linear}
-#end{position:absolute;inset:0;z-index:4;display:none;place-items:center;text-align:center;background:radial-gradient(circle,#14283d,#03060b 70%)}
-#end.show{display:grid}
-#end h1{font-size:clamp(44px,12vw,90px);letter-spacing:.16em;margin:0;color:#eaf4ff;text-shadow:0 0 30px #328fff}
-#end p{letter-spacing:.3em;color:#a9c9e8}
-#end button{margin-top:25px;padding:13px 24px}
-#hint{position:absolute;z-index:6;bottom:18px;left:0;width:100%;text-align:center;color:#d4dbe3aa;font-size:11px;letter-spacing:.08em}
-@media(max-width:500px){.copy{margin-top:34vh}.kitchen .woman{right:13%;transform:scale(.8);transform-origin:bottom}.hall .man{left:30%;transform:scale(.8);transform-origin:bottom}}
-</style>
-</head>
+:root{color-scheme:dark;--ice:#a9d8ff;--muted:#aab7c7}*{box-sizing:border-box}
+html,body{margin:0;background:#05080e;color:#f4f6fb;font-family:Arial,"Noto Sans Malayalam",sans-serif}
+body{min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#1b3650 0,#080e18 48%,#030509 100%)}
+header{padding:18px 16px 12px;text-align:center;border-bottom:1px solid #ffffff18}
+.brand{letter-spacing:.32em;font-size:clamp(25px,7vw,42px);font-weight:900;text-shadow:0 0 25px #54aaff88}
+.brand small{display:block;font-size:10px;letter-spacing:.55em;color:var(--ice);margin-top:5px}
+main{width:min(100%,900px);margin:auto;padding:14px}
+.topline{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--muted);font-size:12px;margin:2px 0 12px}
+select,button{background:#101c2a;color:#f5f8fc;border:1px solid #ffffff2a;border-radius:22px;padding:10px 14px;font-size:13px}
+button{cursor:pointer}button:active{transform:scale(.98)}button.primary{background:#d7ecff;color:#08111c;border:0;font-weight:700}
+.stage{position:relative;aspect-ratio:16/9;min-height:190px;border-radius:16px;overflow:hidden;border:1px solid #ffffff24;background:#101b29;box-shadow:0 18px 50px #0009}
+.art{position:absolute;inset:0;background-image:url('assets/shadow-storyboard.jpg');background-size:300% 300%;background-position:0 0;transform:scale(1.02);transition:background-position .5s,transform 8s}
+.stage:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#03060df2 0%,#03060d10 78%),linear-gradient(90deg,#03060d44,transparent 75%)}
+.stage-title{position:absolute;z-index:2;left:18px;right:18px;bottom:18px}
+.kicker{font-size:10px;letter-spacing:.25em;text-transform:uppercase;color:var(--ice);margin-bottom:8px}
+h1{font-size:clamp(21px,5vw,34px);line-height:1.35;margin:0;text-shadow:0 2px 14px #000}
+.stage-title p{margin:8px 0 0;color:#e3eaf3;font-size:13px}
+.reading{padding:22px 4px 8px}
+h2{font-size:20px;margin:0 0 14px;color:#dceeff}
+.story{font-size:16px;line-height:1.95;color:#e2e7ef;white-space:pre-line}
+.dialogue{margin:18px 0;padding:16px 18px;border-left:3px solid var(--ice);background:#101b29;border-radius:0 12px 12px 0;color:#fff;font-size:17px;line-height:1.8}
+.dialogue small{display:block;color:var(--ice);font-size:11px;margin-top:8px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:18px 0}
+.progress{height:3px;background:#ffffff20;border-radius:5px;margin:16px 0}.progress span{display:block;height:100%;background:var(--ice);width:0;transition:width .3s}
+.chapter-list{display:flex;gap:7px;overflow:auto;padding:12px 0 18px;scrollbar-width:thin}
+.chapter-list button{white-space:nowrap;flex:none;font-size:12px;padding:9px 13px}.chapter-list button.active{background:#d7ecff;color:#08111c;border-color:#d7ecff}
+footer{text-align:center;color:#738297;font-size:11px;padding:25px 10px 35px;letter-spacing:.08em}
+@media(min-width:700px){main{padding:22px}.story{font-size:17px}.reading{padding:28px 12px}}
+</style></head>
 <body>
-<div id="movie" aria-label="SHADOW കഥയുടെ തുടക്കം">
-  <section class="scene active" data-duration="5500">
-    <div class="backdrop sky"><div class="sun"></div><div class="hills"></div><div class="house"><div class="window"></div></div></div>
-    <div class="copy"><div class="kicker">Queenstown · രാവിലെ 6:30</div><div class="line">ഒരു സാധാരണ പ്രഭാതം…</div><div class="sub">ആ ദിവസം മറ്റെല്ലാ ദിവസങ്ങളെയും പോലെ തന്നെയായിരുന്നു.</div></div>
-  </section>
-  <section class="scene" data-duration="6000">
-    <div class="backdrop bedroom"><div class="windowlight"></div><div class="bed"></div><div class="pillow"></div><div class="person"></div></div>
-    <div class="copy"><div class="kicker">Ceroയുടെ മുറി</div><div class="line">സൂര്യപ്രകാശം ജനലിലൂടെ മുറിയിലേക്ക് വീണു.</div><div class="sub">Cero ഇപ്പോഴും ഉറക്കത്തിലായിരുന്നു.</div></div>
-  </section>
-  <section class="scene" data-duration="6000">
-    <div class="backdrop kitchen"><div class="counter"></div><div class="cup"></div><div class="woman"></div></div>
-    <div class="copy"><div class="kicker">അടുക്കളയിൽ നിന്ന്</div><div class="line">“Cero… എഴുന്നേൽക്കൂ മോനേ! സമയം ഒരുപാടായി!”</div><div class="sub">— Ashley, അവന്റെ അമ്മ</div></div>
-  </section>
-  <section class="scene" data-duration="5500">
-    <div class="backdrop bedroom"><div class="windowlight"></div><div class="bed"></div><div class="pillow"></div><div class="person" style="transform:rotate(0) translateY(-10px)"></div></div>
-    <div class="copy"><div class="kicker">Ceroയുടെ മുറി</div><div class="line">“അയ്യോ… അഞ്ച് മിനിറ്റ് കൂടി, അമ്മേ…”</div><div class="sub">ഉറക്കച്ചടവോടെ Cero മറുപടി പറഞ്ഞു.</div></div>
-  </section>
-  <section class="scene" data-duration="6500">
-    <div class="backdrop hall"><div class="door"></div><div class="man"></div></div>
-    <div class="copy"><div class="kicker">വീടിന്റെ താഴത്തെ നില</div><div class="line">“അഞ്ച് മിനിറ്റ് എന്ന് പറഞ്ഞിട്ട് അരമണിക്കൂറായി!”</div><div class="sub">അമ്മയുടെ ശബ്ദം വീണ്ടും ഉയർന്നു.</div></div>
-  </section>
-  <section class="scene" data-duration="4500">
-    <div class="backdrop sky"><div class="sun"></div><div class="hills"></div><div class="house"><div class="window"></div></div></div>
-    <div class="copy"><div class="kicker">അന്ന് Cero അറിഞ്ഞിരുന്നില്ല…</div><div class="line">അവന്റെ ജീവിതം ഇനി ഒരിക്കലും പഴയതുപോലെയാകില്ലെന്ന്.</div><div class="sub">ഇതായിരുന്നു എല്ലാത്തിന്റെയും തുടക്കം.</div></div>
-  </section>
-  <div class="controls"><button id="sound">ശബ്ദം ഓൺ</button><button id="skip">ഇൻട്രോ ഒഴിവാക്കുക</button></div>
-  <div id="progress"><div id="fill"></div></div><div id="hint">ശബ്ദത്തിനായി “ശബ്ദം ഓൺ” അമർത്തുക · INTRO SAMPLE</div>
-  <div id="end"><div><div class="kicker">ഒരു പുതിയ കഥ ആരംഭിക്കുന്നു</div><h1>SHADOW</h1><p>THE RISE</p><button id="replay">വീണ്ടും കാണുക</button></div></div>
-</div>
+<header><div class="brand">SHADOW<small>THE RISE · PART ONE</small></div></header>
+<main>
+<div class="topline"><span id="counter">പ്രാരംഭം</span><button id="voice">ശബ്ദം ഓൺ ചെയ്യുക</button></div>
+<div class="stage"><div class="art" id="art"></div><div class="stage-title"><div class="kicker" id="place">THE BEGINNING</div><h1 id="title">ചുവന്ന വെളിച്ചം</h1><p id="tagline">ഒരു സാധാരണ ജീവിതത്തിന് പിന്നിൽ മറഞ്ഞിരുന്ന പ്രപഞ്ച രഹസ്യം.</p></div></div>
+<div class="progress"><span id="progress"></span></div>
+<nav class="chapter-list" id="chapters" aria-label="അധ്യായങ്ങൾ"></nav>
+<section class="reading"><h2 id="heading">പ്രാരംഭം — ചുവന്ന വെളിച്ചം</h2><div class="story" id="story"></div><div class="dialogue" id="dialogue"></div></section>
+<div class="controls"><button id="prev">← മുമ്പത്തെ ഭാഗം</button><button class="primary" id="next">അടുത്ത ഭാഗം →</button><button id="speak">ഈ ഭാഗം കേൾക്കുക ▷</button></div>
+</main>
+<footer>AN INTERACTIVE CINEMATIC STORY · CREATED FROM THE MALAYALAM PART ONE STORY</footer>
 <script>
-(()=>{
- const scenes=[...document.querySelectorAll('.scene')],fill=document.getElementById('fill');
- const total=scenes.reduce((n,s)=>n+Number(s.dataset.duration),0);
- let index=0,elapsed=0,last=0,playing=true,sound=false,raf=0;
- const say=(text)=>{if(!sound||!('speechSynthesis'in window))return; speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='ml-IN';u.rate=.88;u.pitch=1; speechSynthesis.speak(u)};
- const dialogue=['ഒരു സാധാരണ പ്രഭാതം.','Cero ഇപ്പോഴും ഉറക്കത്തിലായിരുന്നു.','Cero… എഴുന്നേൽക്കൂ മോനേ! സമയം ഒരുപാടായി!','അയ്യോ… അഞ്ച് മിനിറ്റ് കൂടി, അമ്മേ…','അഞ്ച് മിനിറ്റ് എന്ന് പറഞ്ഞിട്ട് അരമണിക്കൂറായി!','അവന്റെ ജീവിതം ഇനി ഒരിക്കലും പഴയതുപോലെയാകില്ല.'];
- function show(i){scenes.forEach((s,n)=>s.classList.toggle('active',n===i));const text=scenes[i].querySelector('.line').textContent;say(dialogue[i]||text)}
- function finish(){playing=false;cancelAnimationFrame(raf);document.getElementById('end').classList.add('show');fill.style.width='100%';if(sound)say('ഇതായിരുന്നു എല്ലാത്തിന്റെയും തുടക്കം. ഷാഡോ, ദി റൈസ്.')}
- function tick(t){if(!playing)return;if(!last)last=t;const dt=t-last;last=t;elapsed+=dt;let before=0;for(let i=0;i<scenes.length;i++){const d=Number(scenes[i].dataset.duration);if(elapsed<before+d){if(index!==i){index=i;show(i)}break;}before+=d;}fill.style.width=Math.min(100,elapsed/total*100)+'%';if(elapsed>=total){finish();return}raf=requestAnimationFrame(tick)}
- function start(){document.getElementById('end').classList.remove('show');elapsed=0;index=0;last=0;playing=true;fill.style.width='0';show(0);cancelAnimationFrame(raf);raf=requestAnimationFrame(tick)}
- document.getElementById('sound').addEventListener('click',()=>{sound=!sound;document.getElementById('sound').textContent=sound?'ശബ്ദം ഓഫ്':'ശബ്ദം ഓൺ';if(sound)say(dialogue[index]) ;else if('speechSynthesis'in window)speechSynthesis.cancel()});
- document.getElementById('skip').addEventListener('click',finish);
- document.getElementById('replay').addEventListener('click',start);
- show(0);raf=requestAnimationFrame(tick);
-})();
-</script>
-</body>
-</html>
+const episodes=[
+{n:"പ്രാരംഭം",name:"ചുവന്ന വെളിച്ചം",place:"BEYOND THE STARS",pos:"0% 0%",tag:"ഭൂമിയിലേക്ക് നീങ്ങുന്ന ഒരു അന്യഗ്രഹ രഹസ്യം.",text:"മനുഷ്യർക്ക് അറിയാത്ത അനവധി രഹസ്യങ്ങൾ പ്രപഞ്ചത്തിന്റെ ഇരുണ്ട കോണുകളിൽ മറഞ്ഞുകിടക്കുന്നു. ഭൂമിയിൽനിന്ന് പ്രകാശവർഷങ്ങൾ അകലെയുള്ള ആസ്‌ട്രിയൺ എന്ന ഗ്രഹത്തിൽ മനുഷ്യരേക്കാൾ ഏറെ മുന്നേറിയ ഒരു നാഗരികത നിലനിന്നിരുന്നു.\n\nഅവിടത്തെ ഏറ്റവും ഭയാനകമായ സംഘടനയായിരുന്നു P.L.O — പ്രൈം ലെജിയൻ ഓഫ് ഒബ്ലിവിയൻ. പുതിയ ഗ്രഹങ്ങളെ കീഴടക്കി അവിടെയുള്ള ജീവികളെ ഇല്ലാതാക്കുകയായിരുന്നു അവരുടെ ലക്ഷ്യം. അടുത്ത ലക്ഷ്യമായി അവർ ഭൂമിയെ തിരഞ്ഞെടുത്തു.\n\nഭൂമിയിൽ അവർ അന്വേഷിച്ചിരുന്നത് അതുല്യശക്തി നൽകുന്ന ഒരു മോതിരമായിരുന്നു. അത് ആഷ്ലി ഡേവിഡിന്റെ കൈവശമുണ്ടായിരുന്നു. അവൾ തന്റെ പഴയ ജീവിതം മറച്ച് ഭർത്താവിനും മകനുമൊപ്പം സാധാരണ മനുഷ്യയായി ജീവിക്കുകയായിരുന്നു. അവളുടെ മകൻ Cero തന്റെ യഥാർത്ഥ സ്വഭാവം അറിയാതെ വളർന്നു." ,quote:"ഭൂമിയുടെ വിധി മാറ്റാൻ പോകുന്ന രഹസ്യം ഒരു സാധാരണ കുടുംബത്തിനുള്ളിലായിരുന്നു.",speaker:"കഥാവിവരണം"},
+{n:"അധ്യായം 1",name:"ക്വീൻസ്ടൗണിലെ ഒരു സാധാരണ ദിവസം",place:"QUEENSTOWN · 6:30 AM",pos:"0% 0%",tag:"Ceroയുടെ ജീവിതത്തിലെ അവസാനത്തെ സാധാരണ പ്രഭാതം.",text:"രാവിലെ ആറര. ക്വീൻസ്ടൗൺ പതുക്കെ ഉണരുകയായിരുന്നു. തണുത്ത കാറ്റും മരങ്ങളിലെ മഞ്ഞുതുള്ളികളും നഗരത്തെ പുതുമയോടെ നിറച്ചു. നഗരത്തിന്റെ തിരക്കിൽനിന്ന് മാറിയുള്ള വീട്ടിൽ പതിനെട്ടുകാരനായ Cero ഇപ്പോഴും ഉറക്കത്തിലായിരുന്നു.\n\nഅവന്റെ മുറിയിൽ പുസ്തകങ്ങളും കുറിപ്പുകളും ലാപ്‌ടോപ്പും ചെറിയ ഇലക്ട്രോണിക് ഉപകരണങ്ങളും ചിതറിക്കിടന്നു. പുതിയ ഉപകരണങ്ങൾ കണ്ടാൽ അവയുടെ പ്രവർത്തനം മനസ്സിലാക്കാൻ ശ്രമിക്കുന്ന സ്വഭാവം അവനുണ്ടായിരുന്നു.\n\nഅമ്മ Ashley അടുക്കളയിൽ പ്രഭാതഭക്ഷണം തയ്യാറാക്കുകയായിരുന്നു. അച്ഛൻ Devid D. Abraham പത്രം വായിച്ചുകൊണ്ട് മകനെ കാത്തിരുന്നു. പതിവുപോലെ Cero വൈകിയുണർന്നെങ്കിലും കുടുംബത്തോടൊപ്പമുള്ള ആ പ്രഭാതം സന്തോഷകരമായിരുന്നു. കോളേജിലേക്ക് പോകുന്നതിന് മുമ്പ് അവൻ തന്റെ പുതിയ ഇലക്ട്രോണിക് പരീക്ഷണവും പരിശോധിച്ചു. ആ ദിവസം സാധാരണ ദിവസമാണെന്നാണ് അവൻ കരുതിയത്." ,quote:"“Cero… എഴുന്നേൽക്കാൻ സമയമായി!”",speaker:"Ashley"},
+{n:"അധ്യായം 2",name:"കോളജും ലെറയും",place:"QUEENSTOWN COLLEGE",pos:"100% 0%",tag:"ഒരു പുതിയ പരിചയം… പതുക്കെ പ്രണയമായി.",text:"ക്വീൻസ്ടൗൺ കോളേജിൽ Ceroയെ കളിയാക്കുന്നത് Ryan Blackwoodന്റെ പതിവായിരുന്നു. സമ്പന്ന കുടുംബത്തിൽ നിന്നുള്ള Ryan, മറ്റുള്ളവരെ പരിഹസിച്ച് സ്വന്തം സ്വാധീനം കാണിക്കാൻ ശ്രമിച്ചു. Cero വഴക്കിന് നിൽക്കാതെ ക്ലാസിലേക്ക് നടന്നു.\n\nഅന്ന് അധ്യാപകൻ പുതിയ വിദ്യാർത്ഥിനിയായ Lyra Robert Willsonനെ പരിചയപ്പെടുത്തി. അവൾ Ceroയുടെ അടുത്ത സീറ്റിലിരുന്നു. ഒരു പുസ്തകം ചോദിച്ചതോടെയാണ് അവരുടെ സംഭാഷണം തുടങ്ങിയത്. ദിവസങ്ങൾ കടന്നപ്പോൾ ലൈബ്രറിയിലും കാന്റീനിലും അവർ ഒരുമിച്ച് സമയം ചെലവഴിച്ചു. Lyraയുടെ ചിരിയും തുറന്ന പെരുമാറ്റവും Ceroയ്ക്ക് ഇഷ്ടമായി. Ceroയുടെ ശാന്തമായ സ്വഭാവം Lyraയ്ക്കും അടുപ്പമായി.\n\nഅവരുടെ സൗഹൃദം പ്രണയത്തിലേക്ക് വളർന്നു. Ceroയുടെ ജീവിതത്തിൽ കുടുംബത്തിന് ശേഷം ഏറ്റവും പ്രധാനപ്പെട്ട വ്യക്തിയായി Lyra മാറി. പക്ഷേ ആ പരിചയത്തിന് പിന്നിൽ മറഞ്ഞിരിക്കുന്ന ലക്ഷ്യം അവൻ അറിഞ്ഞിരുന്നില്ല." ,quote:"“ശ്രമിച്ചാൽ മതി. എല്ലാം ഒരുദിവസം പഠിക്കണമെന്നില്ലല്ലോ.”",speaker:"Lyra"},
+{n:"അധ്യായം 3",name:"ആ വീട്ടിലെ അവസാന ദിവസം",place:"BLACKWOOD FOREST",pos:"0% 100%",tag:"Ceroയുടെ ലോകം തകർന്നുവീഴുന്ന രാത്രി.",text:"Ceroയുടെ ജീവിതം പെട്ടെന്ന് ഇരുട്ടിലേക്കു വീണു. P.L.Oയുടെ ആക്രമണം അവന്റെ കുടുംബത്തെ ലക്ഷ്യമിട്ടു. Ashleyയുടെ കൈവശമുള്ള മോതിരം സ്വന്തമാക്കുക എന്നതായിരുന്നു അവരുടെ യഥാർത്ഥ ലക്ഷ്യം. Ceroയ്ക്ക് ഇതുവരെ അറിയാത്ത രഹസ്യങ്ങൾ ആ ആക്രമണത്തോടെ പുറത്തുവരാൻ തുടങ്ങി.\n\nഅവൻ സ്നേഹിച്ചിരുന്ന കുടുംബം തകർന്നു. മാതാപിതാക്കളെ നഷ്ടപ്പെട്ടുവെന്ന് വിശ്വസിച്ച Ceroയുടെ ഉള്ളിൽ ദുഃഖവും കോപവും നിറഞ്ഞു. Lyraയും മരിച്ചുവെന്ന് അവനെ വിശ്വസിപ്പിച്ചു. എല്ലാം നഷ്ടപ്പെട്ടെന്ന് കരുതിയ അവൻ പ്രതികാരത്തിനായി ഇരുട്ടിലേക്ക് ഇറങ്ങാൻ തീരുമാനിച്ചു.\n\nപിന്നീട് Blackwood Forestയിലെ പഴയ വീട്ടിൽ അവൻ ഒറ്റയ്ക്ക് കഴിയാൻ തുടങ്ങി. അവന്റെ പഴയ ജീവിതം അവസാനിച്ചിരുന്നു." ,quote:"അവൻ ഇനി പഴയ Cero ആയിരുന്നില്ല.",speaker:"കഥാവിവരണം"},
+{n:"അധ്യായം 4",name:"ഷാഡായുടെ ജനനം",place:"THE SHADOW AWAKENS",pos:"100% 100%",tag:"വേദനയിൽ നിന്ന് ഒരു പുതിയ പേര് ജനിക്കുന്നു.",text:"കുടുംബത്തെ നഷ്ടപ്പെട്ട വേദന Ceroയെ പ്രതികാരത്തിലേക്ക് നയിച്ചു. തന്റെ ജീവിതം തകർത്തവരെ കണ്ടെത്താൻ അവൻ P.L.Oയെക്കുറിച്ചുള്ള വിവരങ്ങൾ ശേഖരിക്കാൻ തുടങ്ങി. അമ്മയുടെ രഹസ്യവും മോതിരത്തിന്റെ ശക്തിയും അവന്റെ അന്വേഷണത്തിന്റെ കേന്ദ്രമായി.\n\nഅവൻ തന്റെ പഴയ തിരിച്ചറിവിൽനിന്ന് മാറി പുതിയൊരു വ്യക്തിത്വം സ്വീകരിച്ചു — Shadow. കറുത്ത വസ്ത്രവും ചുവന്ന കണ്ണുകളുടെ തിളക്കവും അവന്റെ പുതിയ രൂപത്തിന്റെ അടയാളമായി. സാങ്കേതികവിദ്യയും പരിശീലനവും ഉപയോഗിച്ച് ശത്രുക്കളെ നേരിടാൻ അവൻ തയ്യാറായി. എന്നാൽ തന്റെ ഉള്ളിൽ ഉറങ്ങിക്കിടക്കുന്ന യഥാർത്ഥ ശക്തിയുടെ പരിധി അവന് അപ്പോഴും അറിയില്ലായിരുന്നു." ,quote:"“Cero അവസാനിച്ചു. ഇനി ഞാൻ Shadow.”",speaker:"Shadow"},
+{n:"അധ്യായം 5",name:"P.L.Oയും ആസ്‌ട്രിയണിലേക്കുള്ള വഴി",place:"THE ENEMY'S TRAIL",pos:"50% 100%",tag:"ഭൂമിയിലെ ശത്രുവിന്റെ അടയാളങ്ങൾ പിന്തുടരുന്നു.",text:"P.L.Oയുടെ നീക്കങ്ങൾ കണ്ടെത്താൻ Shadow വിവരങ്ങൾ ശേഖരിച്ചു. ഭൂമിയിലെ ആക്രമണങ്ങൾക്ക് പിന്നിൽ ആസ്‌ട്രിയണിൽ നിന്നുള്ള ശക്തമായ സംഘടനയാണെന്ന് അവന് വ്യക്തമായി. ശത്രുക്കളുടെ സാങ്കേതികവിദ്യയും അവരുടെ യാത്രാമാർഗങ്ങളും മനസ്സിലാക്കാൻ അവൻ ശ്രമിച്ചു.\n\nP.L.Oയുടെ കേന്ദ്രത്തെക്കുറിച്ചുള്ള സൂചനകൾ അവനെ ആസ്‌ട്രിയണിലേക്കുള്ള യാത്രയിലേക്ക് നയിച്ചു. ഭൂമിയിൽ നടന്ന സംഭവങ്ങൾക്ക് പിന്നിലെ യഥാർത്ഥ ശക്തിയെ നേരിടാൻ Shadow തയ്യാറായി. പ്രതികാരം മാത്രമല്ല, P.L.Oയുടെ അടുത്ത നീക്കം തടയുക എന്നതും അവന്റെ ലക്ഷ്യമായി." ,quote:"“അവരുടെ കേന്ദ്രം കണ്ടെത്തണം. അവിടെയാണ് എല്ലാ ഉത്തരങ്ങളും.”",speaker:"Shadow"},
+{n:"അധ്യായം 6",name:"ആസ്‌ട്രിയൺ",place:"ASTRION",pos:"100% 100%",tag:"മനുഷ്യലോകത്തിന് അപ്പുറമുള്ള ഒരു സാമ്രാജ്യം.",text:"ആസ്‌ട്രിയണിലെത്തിയ Shadow മനുഷ്യരുടെ സാങ്കേതികവിദ്യയെക്കാൾ ഏറെ മുന്നിലുള്ള ലോകം കണ്ടു. ഉയർന്ന കെട്ടിടങ്ങളും അത്യാധുനിക സംവിധാനങ്ങളും P.L.Oയുടെ സൈനിക ശക്തിയും അവിടെയുണ്ടായിരുന്നു. പുറമേ മനുഷ്യരെപ്പോലെ തോന്നുന്നവരായിരുന്നെങ്കിലും അവരുടെ കഴിവുകൾ മനുഷ്യരുടെ പരിധിക്കപ്പുറമായിരുന്നു.\n\nShadow ശത്രുക്കളുടെ നീക്കങ്ങൾ നിരീക്ഷിച്ചു. ഭൂമിയെ കീഴടക്കാനുള്ള പദ്ധതി എത്ര വലുതാണെന്ന് അവന് മനസ്സിലായി. അവിടെനിന്ന് രക്ഷപ്പെടാനും ഭൂമിയിലേക്ക് മടങ്ങാനും വേണ്ട വിവരങ്ങളും പ്രത്യേക ലോഹവും അവൻ സ്വന്തമാക്കി. ആ ലോഹം പിന്നീട് അവന്റെ ആയുധത്തിന്റെ ഭാഗമാകുമെന്ന് അവൻ അറിഞ്ഞിരുന്നില്ല." ,quote:"ആസ്‌ട്രിയൺ ഒരു ഗ്രഹം മാത്രമായിരുന്നില്ല — P.L.Oയുടെ ശക്തിയുടെ ഹൃദയമായിരുന്നു.",speaker:"കഥാവിവരണം"},
+{n:"അധ്യായം 7",name:"മുഖംമൂടിക്കു പിന്നിൽ",place:"THE MASK",pos:"100% 0%",tag:"മരിച്ചെന്ന് കരുതിയ മുഖം വീണ്ടും മുന്നിൽ.",text:"ഭൂമിയിലേക്ക് മടങ്ങിയ Shadow പ്രത്യേക ലോഹം ഉപയോഗിച്ച് ഒരു വാൾ നിർമ്മിച്ചു. ആസ്‌ട്രിയണിലെ യോദ്ധാക്കൾ ഉപയോഗിച്ചിരുന്ന ആയുധങ്ങളുടെ രൂപം മനസ്സിൽ വെച്ചായിരുന്നു നിർമ്മാണം. അതിന്റെ യഥാർത്ഥ ശക്തി അവന് അറിയില്ലായിരുന്നു.\n\nP.L.Oയുടെ കേന്ദ്രത്തിലേക്ക് കടക്കുമ്പോൾ Shadow സൈനികരുമായി ഏറ്റുമുട്ടി. ഒടുവിൽ അവനെ പിടികൂടി മുഖംമൂടി ധരിച്ച നേതാവിന്റെ മുന്നിലെത്തിച്ചു. അവൾ മുഖംമൂടി നീക്കിയപ്പോൾ Shadow മരവിച്ചുപോയി. അവന്റെ മുന്നിൽ നിന്നത് Lyra ആയിരുന്നു — മരിച്ചെന്ന് അവൻ വിശ്വസിച്ചിരുന്ന പെൺകുട്ടി.\n\nഅവൾ തന്നെയാണ് NYX. Lyra എന്ന പേര് ഉപയോഗിച്ച് Ceroയുടെ ജീവിതത്തിലേക്ക് കടന്നത് മോതിരം സ്വന്തമാക്കാനായിരുന്നു. Ashley ഭൂമിയിൽ ജനിച്ച സാധാരണ മനുഷ്യയല്ലെന്നും Cero പകുതി മനുഷ്യനും പകുതി അന്യഗ്രഹജീവിയുമാണെന്നും NYX വെളിപ്പെടുത്തി. Ashleyയുടെ മോതിരം ധരിക്കുന്നയാൾക്ക് അതുല്യമായ ശക്തി ലഭിക്കും. NYX മോതിരം സ്വന്തമാക്കാൻ Ceroയുടെ മാതാപിതാക്കളെ കൊന്നതും Lyraയുടെ മരണം വ്യാജമായി ഒരുക്കിയതുമാണെന്ന് സമ്മതിച്ചു." ,quote:"“നീ എന്നെ മരിച്ചെന്ന് കരുതി, Cero.”",speaker:"NYX"},
+{n:"അധ്യായം 8",name:"P.L.Oയുടെ കേന്ദ്രം",place:"P.L.O HEADQUARTERS",pos:"50% 100%",tag:"Shadow ശത്രുവിന്റെ ഹൃദയത്തിലേക്ക് കടക്കുന്നു.",text:"ഭൂമിയിലെ P.L.O ആക്രമണങ്ങൾ വർധിച്ചു. പല നഗരങ്ങളിലും ഭീതിയും നാശവും പടർന്നു. Shadow ശേഖരിച്ച വിവരങ്ങൾ ഒരു പ്രധാന കേന്ദ്രത്തിലേക്കാണ് വിരൽചൂണ്ടിയത്. രാത്രിയുടെ മറവിൽ അവൻ ആ കേന്ദ്രത്തിനുള്ളിലേക്ക് കടന്നു.\n\nകാവൽക്കാരെ മറികടന്ന് മുന്നേറിയെങ്കിലും സൈനികരുടെ എണ്ണം കൂടിയതോടെ ഏറ്റുമുട്ടൽ കടുത്തു. പ്രത്യേക ലോഹത്തിൽ നിർമ്മിച്ച വാൾ ഉപയോഗിച്ച് അവൻ പ്രതിരോധിച്ചു. ഒടുവിൽ അവനെ വളഞ്ഞ് NYXയുടെ മുന്നിലെത്തിച്ചു. അവിടെവെച്ചാണ് അവളുടെ യഥാർത്ഥ മുഖവും കുടുംബത്തിന്റെ നാശത്തിന് പിന്നിലെ സത്യവും പൂർണ്ണമായി അവൻ തിരിച്ചറിഞ്ഞത്. പ്രതികാരത്തിന്റെ ലക്ഷ്യം ഇപ്പോൾ വ്യക്തമായിരുന്നു." ,quote:"“എനിക്ക് വേണ്ടത് ഒന്ന് മാത്രം. നിന്നെ അവസാനിപ്പിക്കണം.”",speaker:"Shadow"},
+{n:"അധ്യായം 9",name:"അവസാന പോരാട്ടം",place:"THE FINAL BATTLE",pos:"100% 100%",tag:"ഒരു പോരാട്ടം അവസാനിക്കുന്നു. വലിയ യുദ്ധം ആരംഭിക്കുന്നു.",text:"NYXയുടെ ശക്തി Shadowയെക്കാൾ അനേകം മടങ്ങ് കൂടുതലായിരുന്നു. അവളുടെ കൈവശം അതുല്യമായ മോതിരവുമുണ്ടായിരുന്നു. Shadowയ്ക്ക് പ്രതീക്ഷയായി ഉണ്ടായിരുന്നത് പ്രത്യേക ലോഹത്തിൽ നിർമ്മിച്ച വാൾ മാത്രം.\n\nപോരാട്ടം തുടങ്ങി. NYXയുടെ വേഗവും ശക്തിയും Shadowയുടെ കണക്കുകൂട്ടലുകൾക്കപ്പുറമായിരുന്നു. അവന്റെ ശരീരത്തിൽ മുറിവുകൾ വർധിച്ചു; ഉപകരണങ്ങൾ ഒന്നൊന്നായി പ്രവർത്തനരഹിതമായി. എങ്കിലും അവൻ പിന്മാറിയില്ല. അവസാന നിമിഷം ശേഷിച്ച ശക്തി മുഴുവൻ ഉപയോഗിച്ച് വാൾ വീശി. വാൾ NYXയെ തുളച്ചുകയറി. അവൾ നിലത്തുവീണു. Shadowയും അതേ നിമിഷം തളർന്ന് വീണു.\n\nCero Devid മരിച്ചു. Shadowയും മരിച്ചു. എന്നാൽ കഥ അവിടെ അവസാനിച്ചില്ല. NYXയുടെ മരണത്തോടെ P.L.Oയുടെ ശേഷിച്ച സൈന്യം കൂടുതൽ ക്രൂരമായി. ഭൂമിയെ നശിപ്പിച്ച് സ്വന്തം സാമ്രാജ്യം സ്ഥാപിക്കാൻ അവർ തീരുമാനിച്ചു. അന്യഗ്രഹ കപ്പലുകൾ ഭൂമിയിലേക്ക് നീങ്ങിത്തുടങ്ങി. യുദ്ധഭൂമിയിൽ Shadowയുടെ ശരീരത്തിനരികിൽ പ്രത്യേക ലോഹവാൾ മങ്ങിയ പ്രകാശത്തോടെ തിളങ്ങി. അതിന്റെ ഉള്ളിൽ ആരും അറിയാത്തൊരു രഹസ്യം ഒളിഞ്ഞുകിടന്നു." ,quote:"NYX മരിച്ചു. പക്ഷേ P.L.Oയുടെ ഭീഷണി അവസാനിച്ചിരുന്നില്ല.",speaker:"കഥാവിവരണം"}
+];
+let current=0,voice=false;
+const $=id=>document.getElementById(id);
+function render(){const e=episodes[current];$('counter').textContent=(current===0?'പ്രാരംഭം':e.n+' / 9');$('place').textContent=e.place;$('title').textContent=e.name;$('tagline').textContent=e.tag;$('heading').textContent=(current===0?'പ്രാരംഭം':e.n)+' — '+e.name;$('story').textContent=e.text;$('dialogue').innerHTML='“'+e.quote+'”<small>— '+e.speaker+'</small>';$('art').style.backgroundPosition=e.pos;$('progress').style.width=(current/(episodes.length-1)*100)+'%';$('prev').disabled=current===0;$('next').textContent=current===episodes.length-1?'ആരംഭത്തിലേക്ക് ↺':'അടുത്ത ഭാഗം →';document.querySelectorAll('.chapter-list button').forEach((b,i)=>b.classList.toggle('active',i===current));if(voice) speakText(e.text+' '+e.quote);}
+function speakText(t){if(!('speechSynthesis'in window)){alert('ഈ ബ്രൗസറിൽ ശബ്ദ സൗകര്യം ലഭ്യമല്ല.');return;}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ml-IN';u.rate=.88;u.pitch=1;speechSynthesis.speak(u);}
+episodes.forEach((e,i)=>{const b=document.createElement('button');b.textContent=e.n;b.onclick=()=>{current=i;render()};$('chapters').appendChild(b)});
+$('prev').onclick=()=>{if(current>0){current--;render()}};
+$('next').onclick=()=>{current=current===episodes.length-1?0:current+1;render()};
+$('voice').onclick=()=>{voice=!voice;$('voice').textContent=voice?'ശബ്ദം ഓഫ് ചെയ്യുക':'ശബ്ദം ഓൺ ചെയ്യുക';if(voice)speakText(episodes[current].text+' '+episodes[current].quote);else if('speechSynthesis'in window)speechSynthesis.cancel()};
+$('speak').onclick=()=>speakText(episodes[current].text+' '+episodes[current].quote);
+render();
+</script></body></html>
