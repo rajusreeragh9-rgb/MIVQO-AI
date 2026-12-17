@@ -56,6 +56,20 @@ footer{text-align:center;color:#738297;font-size:11px;padding:25px 10px 35px;let
 @keyframes float{from{transform:translateY(5px);opacity:.15}to{transform:translateY(-12px);opacity:.6}}
 .scene-caption{position:absolute;z-index:3;left:14px;right:14px;top:12px;text-align:center;font-size:clamp(10px,2vw,14px);color:#fff;text-shadow:0 2px 5px #000;background:#07111c99;border:1px solid #ffffff25;border-radius:20px;padding:7px 12px;letter-spacing:.04em}
 .stage:after{z-index:2;pointer-events:none}
+
+/* Continuous character movement and lip-sync */
+.cartoon .person{animation:characterBob 2.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center bottom}
+.cartoon .headMove{transform-box:fill-box;transform-origin:50% 80%;animation:headTurn 4s ease-in-out infinite}
+.cartoon .armL{transform-box:fill-box;transform-origin:top right;animation:armGesture 3.2s ease-in-out infinite}
+.cartoon .armR{transform-box:fill-box;transform-origin:top left;animation:armGesture 3.2s ease-in-out infinite reverse}
+.cartoon .talkMouth{animation:lipSync .38s steps(2,end) infinite}
+.cartoon .eyes{animation:blink 4.5s infinite;transform-box:fill-box;transform-origin:center}
+@keyframes characterBob{0%,100%{translate:0 0}50%{translate:0 -5px}}
+@keyframes headTurn{0%,25%,100%{rotate:0deg}40%,55%{rotate:-5deg}70%{rotate:3deg}}
+@keyframes armGesture{0%,100%{rotate:0deg}45%,65%{rotate:-13deg}}
+@keyframes lipSync{0%,100%{transform:scaleY(.7)}50%{transform:scaleY(1.8)}}
+@keyframes blink{0%,44%,48%,100%{scale:1 1}46%{scale:1 .12}}
+
 @media(prefers-reduced-motion:reduce){.cartoon *{animation:none!important}}
 </style></head>
 <body>
@@ -97,7 +111,7 @@ function sceneData(){
  return [{place:e.place,title:e.name,speaker:"കഥാവിവരണം",line:p[0]||e.tag,kind:"wide"},{place:e.place,title:"സംഭവങ്ങൾ മാറുന്നു",speaker:"കഥാവിവരണം",line:p[1]||e.tag,kind:"action"},{place:e.place,title:"പ്രധാന സംഭാഷണം",speaker:e.speaker||"കഥാവിവരണം",line:e.quote||e.tag,kind:"close"}];
 }
 function person(x,y,scale,color,hair,label,flip=false){
- return '<g class="person" transform="translate('+x+' '+y+') scale('+scale*(flip?-1:1)+' '+scale+')"><path d="M-42 150Q-45 70 -25 48L25 48Q45 75 42 150Z" fill="'+color+'"/><path d="M-19 48L-15 28H15L20 48" fill="#a9674c"/><ellipse cx="0" cy="0" rx="34" ry="42" fill="#b97859"/><path d="M-35 -7Q-42 -54 0 -48Q40 -48 36 -4Q20 -26 3 -28Q-14 -15 -35 -7" fill="'+hair+'"/><path d="M-14 4h5M10 4h5" stroke="#211a1b" stroke-width="4" stroke-linecap="round"/><path class="mouth" d="M-7 22Q0 29 8 22" stroke="#5e3030" stroke-width="3" fill="none"/><text x="0" y="178" text-anchor="middle" font-size="17" fill="#fff" stroke="#101827" stroke-width="3" paint-order="stroke">'+label+'</text></g>';
+ return '<g class="person" transform="translate('+x+' '+y+') scale('+scale*(flip?-1:1)+' '+scale+')"><g class="bodyMove"><path d="M-42 150Q-45 70 -25 48L25 48Q45 75 42 150Z" fill="'+color+'"/><path d="M-19 48L-15 28H15L20 48" fill="#a9674c"/><path class="arm armL" d="M-29 65Q-70 95 -58 130" fill="none" stroke="#b97859" stroke-width="15" stroke-linecap="round"/><path class="arm armR" d="M29 65Q70 95 58 130" fill="none" stroke="#b97859" stroke-width="15" stroke-linecap="round"/></g><g class="headMove"><ellipse cx="0" cy="0" rx="34" ry="42" fill="#b97859"/><path d="M-35 -7Q-42 -54 0 -48Q40 -48 36 -4Q20 -26 3 -28Q-14 -15 -35 -7" fill="'+hair+'"/><g class="eyes"><ellipse cx="-12" cy="4" rx="3" ry="4" fill="#211a1b"/><ellipse cx="12" cy="4" rx="3" ry="4" fill="#211a1b"/></g><path class="talkMouth" d="M-8 22Q0 29 8 22" stroke="#5e3030" stroke-width="3" fill="none"/></g><text x="0" y="178" text-anchor="middle" font-size="17" fill="#fff" stroke="#101827" stroke-width="3" paint-order="stroke">'+label+'</text></g>';
 }
 function drawScene(s){
  const palettes=[["#283c59","#101827","#e8b87e"],["#344e69","#17283c","#f0cb91"],["#253f50","#0b1826","#9ac8d8"],["#29364e","#101321","#d48b75"],["#251f3c","#0a0b19","#ad83e8"],["#183e45","#091a20","#6dd4ce"]];
@@ -109,7 +123,7 @@ function drawScene(s){
  else if(s.kind==="cero"){room+='<rect x="65" y="70" width="250" height="245" fill="#e9c48d" stroke="#18283d" stroke-width="14"/><rect x="150" y="365" width="650" height="18" fill="#7e6456"/>';people=person(420,260,1.15,"#172c45","#151923","CERO");}
  else if(s.kind==="family"){room+='<rect x="90" y="340" width="780" height="24" rx="10" fill="#8b674d"/><rect x="120" y="360" width="18" height="90" fill="#614738"/><rect x="820" y="360" width="18" height="90" fill="#614738"/>';people=person(245,220,.78,"#a66c62","#211b22","AMMA")+person(480,220,.82,"#293f58","#18191e","CERO")+person(710,220,.82,"#647b91","#292126","DEVID");}
  else{room+='<path d="M0 340L200 190 380 340 580 150 960 360V540H0Z" fill="#101a2c" opacity=".8"/><rect x="600" y="80" width="250" height="260" rx="12" fill="#0a1323" stroke="'+p[2]+'" stroke-width="5"/><path class="light" d="M610 300L840 100" stroke="'+p[2]+'" stroke-width="9"/>';people=person(450,240,1.05,"#253b56","#171923",s.speaker==="NYX"?"NYX":"SHADOW");}
- return '<svg viewBox="0 0 960 540" role="img" aria-label="'+s.title+' cartoon scene"><defs><linearGradient id="shade" x2="0" y2="1"><stop stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#02050d" stop-opacity=".7"/></linearGradient></defs>'+room+people+'<rect width="960" height="540" fill="url(#shade)"/><g class="float" fill="#fff2d4" opacity=".55"><circle cx="560" cy="100" r="3"/><circle cx="610" cy="150" r="2"/><circle cx="700" cy="220" r="3"/></g></svg>';
+ return '<svg class="cartoon" viewBox="0 0 960 540" role="img" aria-label="'+s.title+' cartoon scene"><defs><linearGradient id="shade" x2="0" y2="1"><stop stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#02050d" stop-opacity=".7"/></linearGradient></defs>'+room+people+'<rect width="960" height="540" fill="url(#shade)"/><g class="float" fill="#fff2d4" opacity=".55"><circle cx="560" cy="100" r="3"/><circle cx="610" cy="150" r="2"/><circle cx="700" cy="220" r="3"/></g></svg>';
 }
 function speakText(t){if(!('speechSynthesis'in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ml-IN';u.rate=.9;speechSynthesis.speak(u);}
 function renderScene(){const list=sceneData(),s=list[sceneIndex];$('cartoonScene').innerHTML=drawScene(s);$('sceneCounter').textContent='സീൻ '+(sceneIndex+1)+' / '+list.length;$('place').textContent=s.place;$('title').textContent=s.title;$('tagline').textContent=episodes[current].tag;$('dialogue').innerHTML=s.line+'<small>— '+s.speaker+'</small>';$('scenePrev').disabled=sceneIndex===0;$('sceneNext').textContent=sceneIndex===list.length-1?'അടുത്ത അധ്യായം →':'അടുത്ത സീൻ →';$('progress').style.width=((sceneIndex+1)/list.length*100)+'%';}
