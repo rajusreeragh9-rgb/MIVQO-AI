@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Restaurant Menu</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f4ee;color:#20372a;font:16px system-ui,sans-serif}header{background:#103b29;color:#fff;padding:42px 22px 30px;text-align:center}header small{letter-spacing:.22em;color:#d9c48c}h1{font: bold 36px Georgia,serif;margin:12px 0}main{max-width:720px;margin:auto;padding:20px}h2{font: bold 26px Georgia,serif;border-bottom:1px solid #c6b67e;padding-bottom:10px;margin:28px 0 12px}article{background:white;border:1px solid #e5e0d5;border-radius:14px;padding:16px;margin:10px 0;box-shadow:0 2px 8px #183b2910}.line{display:flex;justify-content:space-between;gap:12px;font-weight:650}.price{white-space:nowrap;color:#14663e}p{color:#58655c;margin:8px 0 0;font-size:14px;line-height:1.5}footer{text-align:center;color:#66776a;padding:24px;font-size:12px}#status{text-align:center}
+</style></head><body><header><small>RESTAURANT MENU</small><h1 id="name">Menu</h1></header><main id="menu"><p id="status">Loading menu…</p></main><footer>Digital Menu</footer>
+<script>
+(async()=>{const main=document.getElementById('menu');try{
+let s=location.hash.slice(1);if(!s)throw Error('No menu data');
+s=s.replace(/-/g,'+').replace(/_/g,'/');const bytes=Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'));
+const data=JSON.parse(await new Response(stream).text());
+document.getElementById('name').textContent=data.name||'Menu';document.title=(data.name||'Restaurant')+' Menu';main.replaceChildren();
+const groups=new Map();for(const item of data.items||[]){const cat=item.category||'Menu';if(!groups.has(cat))groups.set(cat,[]);groups.get(cat).push(item)}
+for(const [cat,items] of groups){const h=document.createElement('h2');h.textContent=cat;main.append(h);for(const item of items){const a=document.createElement('article'),line=document.createElement('div'),name=document.createElement('span'),price=document.createElement('span');line.className='line';name.textContent=item.name;price.className='price';price.textContent='₹'+item.price;line.append(name,price);a.append(line);if(item.description){const p=document.createElement('p');p.textContent=item.description;a.append(p)}main.append(a)}}
+if(!groups.size)main.textContent='No dishes available.';
+}catch(e){main.textContent='Menu unavailable. Please scan the restaurant QR code again.'}})();
+</script></body></html>
