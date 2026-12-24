@@ -204,5 +204,5 @@ class MainActivity : ComponentActivity() {
     Button(onClick = click, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) { Text(s) }
 }
 @Composable private fun Field(value: String, change: (String) -> Unit, label: String, numeric: Boolean = false) {
-    OutlinedTextField(value = value, onValueChange = change, label = { Text(label) }, modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = if (numeric) KeyboardType.Decimal else KeyboardType.Text)
+    OutlinedTextField(value = value, onValueChange = change, label = { Text(label) }, modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = if (numeric) KeyboardType.Decimal else KeyboardType.Text))
 }
